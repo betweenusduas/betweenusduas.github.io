@@ -43,3 +43,19 @@ test('Hijri offset shifts the Hijri day by one either way', () => {
 test('Hijri offset past month end still gives a real date', () => {
   for (let i = 0; i < 60; i++) assert.match(hijriLabel(day(2026, 11, 1 + i), 1), /^\d{1,2} \S.* \d{4} AH$/);
 });
+test('Hijri label is empty when the browser lacks the Umm al-Qura calendar', () => {
+  const Real = Intl.DateTimeFormat;
+  Intl.DateTimeFormat = function (loc, opt) {
+    const f = new Real('en', opt);
+    return { formatToParts: d => f.formatToParts(d), format: d => f.format(d), resolvedOptions: () => ({ ...f.resolvedOptions(), calendar: 'gregory' }) };
+  };
+  try { assert.strictEqual(hijriLabel(day(2026, 12, 7), 0), ''); }
+  finally { Intl.DateTimeFormat = Real; }
+});
+test('Hijri label uses a real Hijri month name', () => {
+  const months = ['Muharram', 'Safar', 'Rabiʻ I', 'Rabiʻ II', 'Jumada I', 'Jumada II', 'Rajab', 'Shaʻban', 'Ramadan', 'Shawwal', 'Dhuʻl-Qiʻdah', 'Dhuʻl-Hijjah'];
+  for (let i = 0; i < 400; i += 7) {
+    const m = hijriLabel(day(2026, 1, 1 + i), 1).match(/^\d{1,2} (.+) \d{4} AH$/);
+    assert.ok(m && months.includes(m[1]), String(m && m[1]));
+  }
+});

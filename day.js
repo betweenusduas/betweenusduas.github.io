@@ -19,7 +19,10 @@ function dayIndex(date, n) {
 function hijriLabel(date, offset) {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + (offset || 0), 12);
   try {
-    const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(d);
+    const f = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' });
+    // Some older browsers ignore the calendar and silently return a Gregorian date: show nothing instead.
+    if (f.resolvedOptions().calendar !== 'islamic-umalqura') return '';
+    const parts = f.formatToParts(d);
     const get = t => (parts.find(p => p.type === t) || {}).value;
     return `${get('day')} ${get('month')} ${get('year')} AH`;
   } catch (e) {

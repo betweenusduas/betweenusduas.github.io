@@ -58,7 +58,7 @@ button[hidden]{display:none}
   <section class="card" id="card" aria-live="polite">
     <div class="top">
       <p class="label" id="label">Dua of the Day</p>
-      <p class="date"><span id="weekday"></span> · <span id="hijri"></span> · <span id="greg"></span></p>
+      <p class="date"><span id="weekday"></span> · <span id="hijri"></span><span id="greg"></span></p>
     </div>
     <div class="body" id="body">
       <svg class="moon" viewBox="0 0 40 40" aria-hidden="true"><path d="M25 7.5A13 13 0 1 0 25 32.5A10.5 10.5 0 1 1 25 7.5Z" fill="none" stroke="#e3b5a4" stroke-width="1.3" stroke-linejoin="round"/></svg>
@@ -104,7 +104,8 @@ button[hidden]{display:none}
     $('en').textContent = x.en;
     $('src').firstChild.textContent = x.src;
     $('weekday').textContent = fmt({ weekday: 'long' }, d);
-    $('hijri').textContent = hijriLabel(d, HIJRI_OFFSET);
+    const hj = hijriLabel(d, HIJRI_OFFSET);
+    $('hijri').textContent = hj ? hj + ' · ' : '';
     $('greg').textContent = fmt({ day: 'numeric', month: 'long', year: 'numeric' }, d);
     $('label').textContent = off === 0 ? 'Dua of the Day' : off === -1 ? "Yesterday's Dua" : off === 1 ? "Tomorrow's Dua" : 'Dua of the Day';
     $('today').hidden = off === 0;
@@ -123,7 +124,7 @@ button[hidden]{display:none}
     setTimeout(() => { b.textContent = 'Copy dua'; }, 1800);
   });
   let last = localDayNumber(new Date());
-  setInterval(() => { const k = localDayNumber(new Date()); if (k !== last) { last = k; if (off === 0) render(true); } }, 60000);
+  setInterval(() => { const k = localDayNumber(new Date()); if (k !== last) { last = k; off = 0; render(true); } }, 60000);
   render(false);
 }
 </script>
