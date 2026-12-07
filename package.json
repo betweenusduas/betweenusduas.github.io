@@ -1,0 +1,6 @@
+{
+  "name": "betweenusduas.github.io",
+  "private": true,
+  "description": "Dua of the Day page for @between.us.duas",
+  "scripts": { "test": "node --test" }
+}
