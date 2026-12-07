@@ -15,10 +15,10 @@ test('hadith are graded and linked to sunnah.com', () => {
     assert.match(d.ref, /^https:\/\/sunnah\.com\//, d.src);
   }
 });
-test('longest entry fits one screen: Arabic ≤ 160 letters, English ≤ 220 chars', () => {
+test('longest entry fits one screen: Arabic ≤ 110 letters, English ≤ 190 chars', () => {
   for (const d of DUAS) {
-    assert.ok(strip(d.ar).length <= 160, d.src);
-    assert.ok(d.en.length <= 220, d.src);
+    assert.ok(strip(d.ar).length <= 110, d.src);
+    assert.ok(d.en.length <= 190, d.src);
   }
 });
 test('no Quran excerpt starts with a shadda borrowed from a dropped word', () => {
@@ -27,4 +27,12 @@ test('no Quran excerpt starts with a shadda borrowed from a dropped word', () =>
     const first = [...d.ar.split(' ')[0]];
     assert.ok(!first.slice(1, 3).includes(SHADDA), `${d.src}: ${d.ar.split(' ')[0]}`);
   }
+});
+test('static fallback text in index.html is an exact entry from the list', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
+  const ar = html.match(/<p class="ar[^"]*" id="ar"[^>]*>([^<]*)<\/p>/)[1];
+  const en = html.match(/<p class="en" id="en">([^<]*)<\/p>/)[1];
+  const hit = DUAS.find(d => d.ar === ar);
+  assert.ok(hit, 'fallback Arabic is not in DUAS');
+  assert.strictEqual(en, hit.en);
 });
