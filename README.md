@@ -1,10 +1,11 @@
-# Dua of the Day · Between Us
+# Between Us
 
-The bio-link page for [@between.us.duas](https://www.instagram.com/between.us.duas/): one dua a day, in Arabic with an English translation of meaning, sized to be screenshotted for an Instagram Story.
+The website for [@between.us.duas](https://www.instagram.com/between.us.duas/): a dua every day, in Arabic with a credited English translation, plus the full archive of duas and reminders.
 
 Live at https://betweenusduas.github.io
 
-- `duas.js`: the list of duas. Quran text is the Uthmani mushaf text (quranenc.com). Hadith are sahih or hasan, each with its sunnah.com link and grade.
-- `day.js`: picks the dua for the viewer's local date. If the Hijri date is a day off, set `HIJRI_OFFSET` at the top to `-1` or `1`.
-- `index.html`: the page.
-- Tests: `npm test` (Node 18+).
+- The site files at the root are generated. Edit `source/` and rebuild.
+- `source/content/items.json`: every dua and reminder with its date, source link, grade and translation credit.
+- `source/assets/day.js`: if the Hijri date is a day off, set `HIJRI_OFFSET` to `-1` or `1`.
+- Build: `cd source && node tools/build.js .. --today=YYYY-MM-DD` (the date sets which items go in the sitemap).
+- Tests: `cd source && node --test` (Node 18+).

@@ -1,0 +1,272 @@
+// Builds the static site from content/*.json into an output folder.
+// Usage: node tools/build.js <outDir> [--preview] [--today=YYYY-MM-DD]
+// --preview writes links as ".../index.html" so the pages also work where folders are not served as index pages.
+const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '..');
+const args = process.argv.slice(2);
+const OUT = path.resolve(args.find(a => !a.startsWith('--')) || 'dist');
+const PREVIEW = args.includes('--preview');
+const TODAY = (args.find(a => a.startsWith('--today=')) || '').slice(8) || (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+const SITE = 'https://betweenusduas.github.io';
+const HANDLE = '@between.us.duas', IG = 'https://www.instagram.com/between.us.duas/';
+const items = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/items.json'), 'utf8'));
+const reels = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/reels.json'), 'utf8'));
+const { TOPICS } = require(path.join(ROOT, 'assets/logic.js'));
+
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const strip = s => s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08FF]/g, '');
+const lenClass = ar => { const n = strip(ar).length; return n <= 40 ? 'len-s' : n <= 75 ? 'len-m' : 'len-l'; };
+const itemPath = x => `${x.kind === 'reminder' ? 'reminder' : 'dua'}/${x.slug}/`;
+// Relative link from a page at `from` (folder path, '' for home) to folder `to`.
+function rel(from, to) {
+  const up = from ? from.split('/').filter(Boolean).length : 0;
+  const r = '../'.repeat(up) + to;
+  return PREVIEW ? (r.endsWith('/') || r === '' ? r + 'index.html' : r) : (r || './');
+}
+const asset = (from, f) => '../'.repeat(from ? from.split('/').filter(Boolean).length : 0) + 'assets/' + f;
+const FONTS = 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&family=Lora:ital,wght@1,400;1,500&family=Inter:wght@400;500;600&display=swap';
+const longDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d, 12)); };
+const moon = '<svg class="moon" viewBox="0 0 40 40" aria-hidden="true"><path d="M25 7.5A13 13 0 1 0 25 32.5A10.5 10.5 0 1 1 25 7.5Z" fill="none" stroke="#e3b5a4" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+
+function head(from, { title, desc, canonical, bodyAttr = '' }) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta name="theme-color" content="#0f2e33">
+<link rel="canonical" href="${SITE}/${canonical}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Between Us">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${SITE}/${canonical}">
+<meta property="og:image" content="${SITE}/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#0f2e33"/><path d="M25 7.5A13 13 0 1 0 25 32.5A10.5 10.5 0 1 1 25 7.5Z" fill="none" stroke="#e3b5a4" stroke-width="2.4"/></svg>')}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="${FONTS}" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="${FONTS}" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="${asset(from, 'site.css')}">
+</head>
+<body${bodyAttr}>
+`;
+}
+const NAV = [['', 'Today'], ['duas/', 'All duas'], ['reminders/', 'Reminders'], ['reels/', 'Reels'], ['about/', 'About']];
+const nav = (from, current) => `<nav class="nav" aria-label="Site">${NAV.map(([p, t]) => `<a href="${rel(from, p)}"${p === current ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+const logo = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M25 7.5A13 13 0 1 0 25 32.5A10.5 10.5 0 1 1 25 7.5Z" fill="none" stroke="#e3b5a4" stroke-width="2" stroke-linejoin="round"/></svg>';
+const header = (from, current) => `<header class="site"><a class="brand" href="${rel(from, '')}">${logo}Between <span>Us</span></a>${nav(from, current)}</header>`;
+const ICON = {
+  '': '<path d="M15 4.5A8 8 0 1 0 15 19.5A6.4 6.4 0 1 1 15 4.5Z"/>',
+  'duas/': '<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/>',
+  'reminders/': '<path d="M12 3.5l2.2 4.9 5.3.5-4 3.6 1.2 5.2L12 15l-4.7 2.7 1.2-5.2-4-3.6 5.3-.5z"/>',
+  'reels/': '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>'
+};
+const TABS = [['', 'Today'], ['duas/', 'Duas'], ['reminders/', 'Reminders'], ['reels/', 'Reels']];
+const tabbar = (from, current) => `<nav class="tabbar" aria-label="Sections">${TABS.map(([p, t]) => `<a href="${rel(from, p)}"${p === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${ICON[p]}</svg>${t}</a>`).join('')}</nav>`;
+const sharePanel = () => `<section class="share" aria-labelledby="share-h">
+    <div class="phone" id="phone"><img id="pv" alt="Preview of the image" width="1080" height="1920"></div>
+    <div class="opts">
+      <h2 id="share-h">Save it for your Story</h2>
+      <div class="seg" role="radiogroup" aria-label="Background">
+        <button type="button" role="radio" data-theme="night" aria-checked="true"><span class="sw" style="background:#0f2e33"></span>Night</button>
+        <button type="button" role="radio" data-theme="dawn" aria-checked="false"><span class="sw" style="background:#efc9bb"></span>Dawn</button>
+        <button type="button" role="radio" data-theme="sand" aria-checked="false"><span class="sw" style="background:#f2e9da"></span>Sand</button>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Size">
+        <button type="button" role="radio" data-size="story" aria-checked="true">Story 9:16</button>
+        <button type="button" role="radio" data-size="post" aria-checked="false">Post 4:5</button>
+      </div>
+      <div class="btns">
+        <button id="save" type="button" class="main">Save image</button>
+        <button id="copy" type="button">Copy text</button>
+        <button id="sharelink" type="button">Share link</button>
+      </div>
+    </div>
+  </section>`;
+const footer = from => `<footer class="site"><p>Between Us · <a href="${IG}">${HANDLE}</a> on Instagram</p><p>Translations are quoted word for word and credited on every card. <a href="${rel(from, 'about/')}">Sources</a></p></footer>`;
+const scripts = (from, list) => list.map(f => `<script src="${asset(from, f)}"></script>`).join('\n');
+
+function cardHTML(x, labelText, dateText, idAttr) {
+  const id = k => (idAttr ? ` id="${k}"` : '');
+  return `<section class="card ${lenClass(x.ar)}"${id('card')} aria-live="polite">
+    <div class="top"><p class="label"${id('label')}>${esc(labelText)}</p><p class="date"${id('date')}>${esc(dateText)}</p></div>
+    <div class="body"${id('body')}>
+      ${moon}
+      <p class="ar${x.type === 'quran' ? ' q' : ''}"${id('ar')} lang="ar" dir="rtl">${esc(x.ar)}</p>
+      <hr class="rule">
+      <p class="en"${id('en')}>${esc(x.en)}</p>
+      <p class="src"><a${id('src')} href="${esc(x.link)}">${esc(x.src)}</a><small${id('tr')}>Translation: ${esc(x.tr)}</small></p>
+    </div>
+    <p class="handle">${HANDLE}</p>
+  </section>`;
+}
+function write(rp, html) {
+  const f = path.join(OUT, rp, rp.endsWith('.xml') || rp.endsWith('.txt') || rp.endsWith('.html') ? '' : 'index.html');
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, html);
+}
+
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
+for (const f of ['site.css', 'day.js', 'logic.js', 'card.js', 'share.js', 'today.js', 'list.js', 'item.js', 'stars.svg', 'og.png'].filter(f => fs.existsSync(path.join(ROOT, 'assets', f)))) fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(OUT, 'assets', f));
+fs.writeFileSync(path.join(OUT, 'assets/items.js'), '// Generated by tools/build.js from content/items.json\nvar ITEMS = ' + JSON.stringify(items) + ';\nvar PREVIEW = ' + PREVIEW + ';\n');
+fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
+
+// Today (home)
+const first = items.slice().sort((a, b) => a.date.localeCompare(b.date))[0];
+write('', head('', { title: 'Dua of the Day · Between Us', desc: 'A new dua every day, in Arabic with a credited English translation. From @between.us.duas.', canonical: '' }) +
+`<main>
+  ${cardHTML(first, 'Dua of the Day', '', true)}
+  <section class="more" aria-label="More">
+    <div class="btns">
+      <button id="prev" type="button">← Previous day</button>
+      <button id="next" type="button" hidden>Next day →</button>
+    </div>
+    <a class="hint" id="permalink" href="${rel('', itemPath(first))}">Open this dua on its own page</a>
+  </section>
+  ${sharePanel()}
+  <section class="more" aria-label="Explore">
+    <p class="hint">A new dua appears every day at midnight. You can also screenshot the first screen.</p>
+    ${nav('', '')}
+    <p class="hint">Follow <a href="${IG}">${HANDLE}</a> on Instagram</p>
+  </section>
+</main>
+${tabbar('', '')}
+${scripts('', ['day.js', 'logic.js', 'items.js', 'card.js', 'share.js', 'today.js'])}
+</body>
+</html>
+`);
+
+// Item pages
+for (const x of items) {
+  const from = itemPath(x), kindName = x.kind === 'reminder' ? 'Reminder' : 'Dua';
+  const back = x.kind === 'reminder' ? ['reminders/', 'All reminders'] : ['duas/', 'All duas'];
+  write(from, head(from, { title: `${kindName}: ${x.src} · Between Us`, desc: `${x.en} (${x.src}, translation: ${x.tr})`, canonical: itemPath(x), bodyAttr: ` data-base="${'../'.repeat(from.split('/').filter(Boolean).length)}"` }) +
+`<main>
+  ${cardHTML(x, kindName, 'Shared on ' + longDate(x.date), true)}
+  ${sharePanel()}
+  <section class="more" aria-label="Source">
+    <p class="hint">${x.type === 'hadith' ? `Grade: ${esc(x.grade)} · ` : ''}<a href="${esc(x.link)}">Read the source</a></p>
+  </section>
+  <nav class="pn" id="pn" aria-label="Previous and next"></nav>
+  <section class="rel" id="rel" hidden><h2>Related</h2><ul class="list book" id="rellist"></ul></section>
+  <section class="more" aria-label="More">
+    <div class="btns"><a class="btn" href="${rel(from, back[0])}">${back[1]}</a><a class="btn" href="${rel(from, '')}">Today's dua</a></div>
+    ${nav(from, 'x')}
+  </section>
+</main>
+${tabbar(from, back[0])}
+<script>var ITEM = ${JSON.stringify(x).replace(/</g, '\\u003c')};</script>
+${scripts(from, ['day.js', 'logic.js', 'items.js', 'card.js', 'share.js', 'item.js'])}
+</body>
+</html>
+`);
+}
+
+// List pages
+function listPage(from, kind, title, lede, withTopics) {
+  const chips = withTopics ? `<div class="chips" role="group" aria-label="Topics"><button class="chip" type="button" aria-pressed="true" data-topic="">All</button>${Object.entries(TOPICS).map(([k, v]) => `<button class="chip" type="button" aria-pressed="false" data-topic="${k}">${esc(v)}</button>`).join('')}</div>` : '';
+  write(from, head(from, { title: `${title} · Between Us`, desc: lede, canonical: from }) +
+`${header(from, from)}
+<main class="page">
+  <h1>${esc(title)}</h1>
+  <p class="lede">${esc(lede)}</p>
+  <div class="tools">
+    <label class="hint" for="q" style="text-align:left">Search</label>
+    <input id="q" type="search" placeholder="Search by word, topic or source" autocomplete="off">
+    ${chips}
+  </div>
+  <p class="count" id="count"></p>
+  <ul class="list book" id="list" data-kind="${kind}" data-base="${'../'.repeat(from.split('/').filter(Boolean).length)}"></ul>
+  <noscript><p class="empty">Turn on JavaScript to see the list.</p></noscript>
+</main>
+${footer(from)}
+${tabbar(from, from)}
+${scripts(from, ['day.js', 'logic.js', 'items.js', 'share.js', 'list.js'])}
+<script>BUShare.tabs()</script>
+</body>
+</html>
+`);
+}
+listPage('duas/', 'dua', 'All duas', 'Every dua shared so far, newest first. Arabic with a credited English translation and the source. A new one is added every day.', true);
+listPage('reminders/', 'reminder', 'Reminders', 'Short reminders from the Quran and the Sunnah about dua and remembrance, added as they are shared.', false);
+
+// Reels
+const liveReels = reels.filter(r => r.approved && r.date <= TODAY);
+write('reels/', head('reels/', { title: 'Reels · Between Us', desc: 'Short dua reels from @between.us.duas.', canonical: 'reels/' }) +
+`${header('reels/', 'reels/')}
+<main class="page">
+  <h1>Reels</h1>
+  ${liveReels.length ? `<ul class="list">${liveReels.map(r => `<li class="item"><video controls playsinline preload="metadata" src="${esc(r.video)}" style="width:100%;max-width:360px;margin:0 auto;border-radius:12px;display:block"></video><p class="en">${esc(r.title)}</p><div class="meta"><span class="s">${esc(r.src)}</span><span>Translation: ${esc(r.tr)}${r.reciter ? ' · Recitation: ' + esc(r.reciter) : ''}</span></div></li>`).join('')}</ul>`
+  : `<p class="lede">Reels are coming soon. Until then, watch them on <a href="${IG}">${HANDLE}</a>.</p>`}
+</main>
+${footer('reels/')}
+${tabbar('reels/', 'reels/')}
+${scripts('reels/', ['card.js', 'share.js'])}
+<script>BUShare.tabs()</script>
+</body>
+</html>
+`);
+
+// About
+write('about/', head('about/', { title: 'About · Between Us', desc: 'About Between Us: daily duas in Arabic with credited English translations.', canonical: 'about/' }) +
+`${header('about/', 'about/')}
+<main class="page prose">
+  <h1>About Between Us</h1>
+  <p class="lede">Between Us shares one dua every day: a quiet moment between you and your Lord. Each one comes in Arabic, with an English translation and its source.</p>
+  <h2>How it works</h2>
+  <ul>
+    <li>A new dua appears on the home page every day at midnight, your local time.</li>
+    <li>Every dua shared so far stays in <a href="${rel('about/', 'duas/')}">All duas</a>, with its own page and link.</li>
+    <li>Short reminders from the Quran and the Sunnah are collected in <a href="${rel('about/', 'reminders/')}">Reminders</a>.</li>
+  </ul>
+  <h2>Where the words come from</h2>
+  <ul>
+    <li>Quran: Arabic from the Uthmani mushaf text. English is the Saheeh International translation, quoted word for word.</li>
+    <li>Hadith: only hadith graded sahih or hasan, with the grade shown. English is quoted word for word from sunnah.com, or from HadeethEnc.com where sunnah.com has no translation.</li>
+    <li>Every card names its translation and links to its source, so you can check it.</li>
+  </ul>
+  <h2>Share a dua</h2>
+  <p>On any dua, choose a background (Night, Dawn or Sand) and a size (Story or Post), then tap <strong>Save image</strong>. You can also copy the text, share the link, or screenshot the first screen.</p>
+  <h2>Follow</h2>
+  <p><a href="${IG}">${HANDLE}</a> on Instagram.</p>
+</main>
+${footer('about/')}
+${tabbar('about/', 'about/')}
+${scripts('about/', ['share.js'])}
+<script>BUShare.tabs()</script>
+</body>
+</html>
+`);
+
+// 404 (served from any path, so it uses absolute links)
+const abs = h => h.replace(/(href|src)="(?:\.\.\/)*(assets\/|duas\/|reminders\/|reels\/|about\/)/g, '$1="/$2').replace(/href="(?:\.\/|index\.html)"/g, 'href="/"');
+write('404.html', abs(head('', { title: 'Not found · Between Us', desc: 'Page not found.', canonical: '' }) +
+`${header('', 'x')}
+<main class="page nf">
+  <svg class="moon" viewBox="0 0 40 40" aria-hidden="true"><path d="M25 7.5A13 13 0 1 0 25 32.5A10.5 10.5 0 1 1 25 7.5Z" fill="none" stroke="#e3b5a4" stroke-width="1.3" stroke-linejoin="round"/></svg>
+  <h1>This page is not here</h1>
+  <p class="lede">It may have moved. Today's dua is waiting for you.</p>
+  <div class="btns"><a class="btn main" href="./">Today's dua</a><a class="btn" href="duas/">All duas</a></div>
+</main>
+${tabbar('', 'x')}
+${scripts('', ['share.js'])}
+<script>BUShare.tabs()</script>
+</body>
+</html>
+`));
+const pub = items.filter(x => x.date <= TODAY);
+const urls = ['', 'duas/', 'reminders/', 'reels/', 'about/', ...pub.map(itemPath)];
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map(u => `  <url><loc>${SITE}/${u}</loc></url>`).join('\n')}
+</urlset>
+`);
+write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
+console.log(`built ${items.length} item pages, sitemap ${urls.length} urls (today ${TODAY})${PREVIEW ? ' [preview]' : ''} -> ${OUT}`);

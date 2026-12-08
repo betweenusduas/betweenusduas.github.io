@@ -1,0 +1,76 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs'), path = require('path'), os = require('os');
+const { execFileSync } = require('child_process');
+const items = require('../content/items.json');
+
+function build(extra) {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'bu-'));
+  execFileSync(process.execPath, [path.join(__dirname, '../tools/build.js'), out, '--today=2026-12-08', ...extra]);
+  return out;
+}
+function pages(dir) {
+  const r = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const f = path.join(dir, e.name);
+    if (e.isDirectory()) r.push(...pages(f)); else if (e.name.endsWith('.html')) r.push(f);
+  }
+  return r;
+}
+for (const mode of [[], ['--preview']]) {
+  test(`every item has a page, and every local link resolves ${mode.join('')}`, () => {
+    const out = build(mode);
+    for (const x of items) assert.ok(fs.existsSync(path.join(out, x.kind === 'reminder' ? 'reminder' : 'dua', x.slug, 'index.html')), x.slug);
+    for (const f of pages(out)) {
+      if (f.endsWith('404.html')) continue;
+      const html = fs.readFileSync(f, 'utf8');
+      for (const [, href] of html.matchAll(/(?:href|src)="([^"#]+)"/g)) {
+        if (/^(https?:|data:|mailto:)/.test(href)) continue;
+        let t = path.resolve(path.dirname(f), href);
+        if (href.endsWith('/') || href === './') t = path.join(t, 'index.html');
+        assert.ok(fs.existsSync(t), `${path.relative(out, f)} -> ${href}`);
+      }
+    }
+  });
+}
+test('sitemap lists only items published by the build date', () => {
+  const out = build([]);
+  const xml = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8');
+  assert.match(xml, /dua\/quran-al-muminun-23-29\//);
+  assert.match(xml, /dua\/sunan-abi-dawud-1522\//);
+  assert.doesNotMatch(xml, /quran-al-anbiya-21-87/);
+});
+// Personal names are checked by hash, so the names themselves are not written in this public repo.
+const PRIVATE = new Set(["8afec982b4ea3c9d2365b458e3ef785c4f35b159d29613bc1efba215f963a66b", "b1164c70247600f7ad850a9a4330d0f39bc098a27af031feaafbaae972c92428", "f0db82cf1e5e923e06c3ba39f4fdc85321f4feb53c19db2e781f924681c50669"]);
+test('no personal names in the built site', () => {
+  const out = build([]);
+  const crypto = require('crypto');
+  for (const f of pages(out)) for (const w of fs.readFileSync(f, 'utf8').toLowerCase().split(/[^a-z\u0600-\u06ff]+/)) {
+    if (w) assert.ok(!PRIVATE.has(crypto.createHash('sha256').update(w).digest('hex')), f);
+  }
+});
+test('item page shows the exact text, credit and source link', () => {
+  const out = build([]);
+  const x = items.find(i => i.id === 'A07');
+  const html = fs.readFileSync(path.join(out, 'dua', x.slug, 'index.html'), 'utf8');
+  for (const s of [x.ar, 'Translation: ' + x.tr, x.src, x.link]) assert.ok(html.includes(s.replace(/&/g, '&amp;')), s);
+  assert.ok(html.includes(x.en.replace(/\[/g, '[')));
+});
+test('v3: card pages carry the share panel, tab bar and the scripts they need', () => {
+  const out = build([]);
+  const x = items.find(i => i.id === 'A07');
+  const need = ['id="phone"', 'id="pv"', 'data-theme="night"', 'data-theme="dawn"', 'data-theme="sand"', 'data-size="story"', 'data-size="post"', 'id="save"', 'id="copy"', 'id="sharelink"', 'class="tabbar"'];
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  const item = fs.readFileSync(path.join(out, 'dua', x.slug, 'index.html'), 'utf8');
+  for (const s of [...need, 'id="prev"', 'id="next"', 'id="permalink"', 'assets/share.js', 'assets/today.js']) assert.ok(home.includes(s), 'home ' + s);
+  for (const s of [...need, 'id="pn"', 'id="rellist"', 'data-base="../../"', '../../assets/items.js', '../../assets/logic.js', '../../assets/share.js']) assert.ok(item.includes(s), 'item ' + s);
+  // the buttons must come after the card, so the first screen stays clean
+  assert.ok(home.indexOf('id="save"') > home.indexOf('class="handle"'));
+  for (const f of ['share.js', 'stars.svg', 'og.png']) assert.ok(fs.existsSync(path.join(out, 'assets', f)), f);
+  assert.match(home, /og:image" content="https:\/\/betweenusduas\.github\.io\/assets\/og\.png"/);
+});
+test('v3: 404 page uses absolute links', () => {
+  const out = build([]);
+  const html = fs.readFileSync(path.join(out, '404.html'), 'utf8');
+  for (const [, href] of html.matchAll(/(?:href|src)="([^"#]+)"/g)) if (!/^(https?:|data:)/.test(href)) assert.ok(href.startsWith('/'), href);
+});
