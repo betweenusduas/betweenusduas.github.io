@@ -33,6 +33,7 @@
     $('prev').hidden = BU.isoDate(dateAt(off - 1)) < firstDate;
     if (anim) for (const el of [$('ar'), $('en')]) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
     BUShare.preview();
+    BUAudio.set(x);
   }
   const move = k => { off = Math.min(0, off + k); render(true); };
   $('prev').addEventListener('click', () => move(-1));
@@ -43,6 +44,7 @@
     return { item: x, dateText: dateText(d, false), label: label(x), url: new URL(itemHref(x), location.href).href.replace(/index\.html$/, '') };
   });
   BUShare.tabs();
+  BUAudio.init(current(), '');
   let last = localDayNumber(new Date());
   setInterval(() => { const k = localDayNumber(new Date()); if (k !== last) { last = k; off = 0; render(true); } }, 60000);
   render(false);

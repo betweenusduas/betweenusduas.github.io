@@ -74,3 +74,25 @@ test('v3: 404 page uses absolute links', () => {
   const html = fs.readFileSync(path.join(out, '404.html'), 'utf8');
   for (const [, href] of html.matchAll(/(?:href|src)="([^"#]+)"/g)) if (!/^(https?:|data:)/.test(href)) assert.ok(href.startsWith('/'), href);
 });
+test('audio: every Quran item has its Alafasy recitation file, hadith items have none', () => {
+  const out = build([]);
+  const src = fs.readFileSync(path.join(out, 'assets/items.js'), 'utf8');
+  const built = JSON.parse(src.match(/var ITEMS = (.*);\n/)[1]);
+  for (const x of built) {
+    if (x.type === 'quran') {
+      assert.ok(x.audio && fs.existsSync(path.join(out, x.audio)), x.id + ' ' + x.audio);
+      assert.strictEqual(x.reciter, 'Mishary Alafasy');
+    } else assert.ok(!x.audio, x.id);
+  }
+  assert.strictEqual(built.find(x => x.id === 'A04').audio, 'assets/audio/020025-028.mp3');
+  assert.strictEqual(built.find(x => x.id === 'D01').audio, 'assets/audio/023118.mp3');
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  assert.ok(home.includes('id="listen"') && home.indexOf('id="listen"') > home.indexOf('class="handle"'));
+});
+test('building into a repo keeps .git and source/', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'bu-'));
+  fs.mkdirSync(path.join(out, '.git')); fs.mkdirSync(path.join(out, 'source')); fs.writeFileSync(path.join(out, 'source/keep.txt'), 'x');
+  execFileSync(process.execPath, [path.join(__dirname, '../tools/build.js'), out, '--today=2026-12-08']);
+  assert.ok(fs.existsSync(path.join(out, '.git')) && fs.existsSync(path.join(out, 'source/keep.txt')));
+  assert.ok(fs.existsSync(path.join(out, 'index.html')));
+});

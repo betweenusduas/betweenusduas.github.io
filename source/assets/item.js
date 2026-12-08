@@ -8,6 +8,7 @@
   const now = new Date();
   BUShare.init(() => ({ item: ITEM, dateText: 'Shared on ' + fmt(ITEM.date), label: kind, url: location.href.replace(/index\.html$/, '') }));
   BUShare.tabs();
+  BUAudio.init(ITEM, base);
   const nb = BU.neighbours(ITEMS, ITEM, now);
   $('pn').innerHTML = (nb.prev ? `<a class="prev" href="${href(nb.prev)}"><small>← Previous</small>${esc(nb.prev.src)}</a>` : '<span></span>') +
     (nb.next ? `<a class="next" href="${href(nb.next)}"><small>Next →</small>${esc(nb.next.src)}</a>` : '<span></span>');

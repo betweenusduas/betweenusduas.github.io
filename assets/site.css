@@ -131,3 +131,10 @@ header.site .brand svg{width:22px;height:22px}
 .item .ribbon.today{background:var(--ink)}
 .opts .btns{justify-content:flex-start}
 @media(max-width:600px){.opts .btns{justify-content:center}}
+/* recitation */
+.listen{display:grid;justify-items:center;gap:6px;margin:0 auto 14px}
+.listen[hidden]{display:none}
+.listen button{gap:8px}
+.listen button svg{width:18px;height:18px}
+.listen button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.listen small{color:var(--soft);font-size:13px}
