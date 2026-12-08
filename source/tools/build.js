@@ -72,7 +72,7 @@ function head(from, { title, desc, canonical, bodyAttr = '' }) {
 const NAV = [['', 'Today'], ['duas/', 'All duas'], ['reminders/', 'Reminders'], ['reels/', 'Reels'], ['about/', 'About']];
 const nav = (from, current) => `<nav class="nav" aria-label="Site">${NAV.map(([p, t]) => `<a href="${rel(from, p)}"${p === current ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
 const logo = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M25 7.5A13 13 0 1 0 25 32.5A10.5 10.5 0 1 1 25 7.5Z" fill="none" stroke="#e3b5a4" stroke-width="2" stroke-linejoin="round"/></svg>';
-const header = (from, current) => `<header class="site"><a class="brand" href="${rel(from, '')}">${logo}Between <span>Us</span></a>${nav(from, current)}</header>`;
+const header = (from, current) => `<header class="site"><a class="brand" href="${rel(from, '')}">${logo}Between <span>Us</span></a>${nav(from, current)}<a class="cta" href="${rel(from, from === 'duas/' ? '' : 'duas/')}">${from === 'duas/' ? "Today's dua" : 'All duas'} →</a></header>`;
 const ICON = {
   '': '<path d="M15 4.5A8 8 0 1 0 15 19.5A6.4 6.4 0 1 1 15 4.5Z"/>',
   'duas/': '<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/>',
@@ -102,7 +102,8 @@ const sharePanel = () => `<section class="share" aria-labelledby="share-h">
       </div>
     </div>
   </section>`;
-const footer = from => `<footer class="site"><p>Between Us · <a href="${IG}">${HANDLE}</a> on Instagram</p><p>Translations are quoted word for word and credited on every card. <a href="${rel(from, 'about/')}">Sources</a></p></footer>`;
+const PLATFORMS = [['Instagram', IG], ['TikTok', 'https://www.tiktok.com/@between.us.duas'], ['YouTube', 'https://www.youtube.com/@betweenusduas'], ['Email', 'mailto:between.us.duas@gmail.com']];
+const footer = from => `<footer class="site">${nav(from, 'x')}<p class="follow">Follow Between Us: ${PLATFORMS.map(([t, u]) => `<a href="${u}">${t}</a>`).join(' · ')}</p><p>${HANDLE} · Translations are quoted word for word and credited on every card. <a href="${rel(from, 'about/')}">Sources</a></p></footer>`;
 const scripts = (from, list) => list.map(f => `<script src="${asset(from, f)}"></script>`).join('\n');
 
 function cardHTML(x, labelText, dateText, idAttr) {
@@ -137,7 +138,8 @@ for (const a of new Set(items.filter(x => x.audio).map(x => x.audio))) fs.copyFi
 // Today (home)
 const first = items.slice().sort((a, b) => a.date.localeCompare(b.date))[0];
 write('', head('', { title: 'Dua of the Day · Between Us', desc: 'A new dua every day, in Arabic with a credited English translation. From @between.us.duas.', canonical: '' }) +
-`<main>
+`${header('', '')}
+<main>
   ${cardHTML(first, 'Dua of the Day', '', true)}
   <section class="more" aria-label="More">
     ${listen(first)}
@@ -147,13 +149,15 @@ write('', head('', { title: 'Dua of the Day · Between Us', desc: 'A new dua eve
     </div>
     <a class="hint" id="permalink" href="${rel('', itemPath(first))}">Open this dua on its own page</a>
   </section>
-  ${sharePanel()}
-  <section class="more" aria-label="Explore">
-    <p class="hint">A new dua appears every day at midnight. You can also screenshot the first screen.</p>
-    ${nav('', '')}
-    <p class="hint">Follow <a href="${IG}">${HANDLE}</a> on Instagram</p>
+  <section class="explore" aria-label="Explore">
+    <a href="${rel('', 'duas/')}"><strong>All duas</strong><small>Every dua shared so far</small></a>
+    <a href="${rel('', 'reminders/')}"><strong>Reminders</strong><small>From the Quran and Sunnah</small></a>
+    <a href="${rel('', 'reels/')}"><strong>Reels</strong><small>${reels.some(r => r.approved && r.date <= TODAY) ? 'Short dua videos' : 'Coming soon'}</small></a>
   </section>
+  ${sharePanel()}
+  <p class="hint center">A new dua appears every day at midnight.</p>
 </main>
+${footer('')}
 ${tabbar('', '')}
 ${scripts('', ['day.js', 'logic.js', 'items.js', 'card.js', 'share.js', 'audio.js', 'today.js'])}
 </body>
@@ -165,7 +169,8 @@ for (const x of items) {
   const from = itemPath(x), kindName = x.kind === 'reminder' ? 'Reminder' : 'Dua';
   const back = x.kind === 'reminder' ? ['reminders/', 'All reminders'] : ['duas/', 'All duas'];
   write(from, head(from, { title: `${kindName}: ${x.src} · Between Us`, desc: `${x.en} (${x.src}, translation: ${x.tr})`, canonical: itemPath(x), bodyAttr: ` data-base="${'../'.repeat(from.split('/').filter(Boolean).length)}"` }) +
-`<main>
+`${header(from, back[0])}
+<main>
   ${cardHTML(x, kindName, 'Shared on ' + longDate(x.date), true)}
   ${sharePanel()}
   <section class="more" aria-label="Source">
@@ -176,9 +181,9 @@ for (const x of items) {
   <section class="rel" id="rel" hidden><h2>Related</h2><ul class="list book" id="rellist"></ul></section>
   <section class="more" aria-label="More">
     <div class="btns"><a class="btn" href="${rel(from, back[0])}">${back[1]}</a><a class="btn" href="${rel(from, '')}">Today's dua</a></div>
-    ${nav(from, 'x')}
   </section>
 </main>
+${footer(from)}
 ${tabbar(from, back[0])}
 <script>var ITEM = ${JSON.stringify(x).replace(/</g, '\\u003c')};</script>
 ${scripts(from, ['day.js', 'logic.js', 'items.js', 'card.js', 'share.js', 'audio.js', 'item.js'])}
