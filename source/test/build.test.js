@@ -74,6 +74,7 @@ test('v3: 404 page uses absolute links', () => {
   const html = fs.readFileSync(path.join(out, '404.html'), 'utf8');
   for (const [, href] of html.matchAll(/(?:href|src)="([^"#]+)"/g)) if (!/^(https?:|data:)/.test(href)) assert.ok(href.startsWith('/'), href);
 });
+const HADITH_AUDIO = ['A05', 'A11', 'A13', 'A21', 'D13', 'D18', 'D19', 'D20'];
 test('audio: every Quran item has its Alafasy recitation file, hadith items have none', () => {
   const out = build([]);
   const src = fs.readFileSync(path.join(out, 'assets/items.js'), 'utf8');
@@ -82,6 +83,10 @@ test('audio: every Quran item has its Alafasy recitation file, hadith items have
     if (x.type === 'quran') {
       assert.ok(x.audio && fs.existsSync(path.join(out, x.audio)), x.id + ' ' + x.audio);
       assert.strictEqual(x.reciter, 'Mishary Alafasy');
+    } else if (HADITH_AUDIO.includes(x.id)) {
+      assert.strictEqual(x.audio, `assets/audio/hadith/${x.slug}.mp3`, x.id);
+      assert.ok(fs.existsSync(path.join(out, x.audio)), x.id);
+      assert.strictEqual(x.reciter, 'Hamad Al-Durayhim');
     } else assert.ok(!x.audio, x.id);
   }
   assert.strictEqual(built.find(x => x.id === 'A04').audio, 'assets/audio/020025-028.mp3');

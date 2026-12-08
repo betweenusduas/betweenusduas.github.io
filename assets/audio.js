@@ -14,7 +14,7 @@
     if (!item || !item.audio) { box.hidden = true; a.removeAttribute('src'); return; }
     box.hidden = false;
     a.src = base + item.audio; a.preload = 'none';
-    $('reciter').textContent = 'Recitation: ' + item.reciter + ' · full ayah';
+    $('reciter').textContent = 'Recitation: ' + item.reciter + (item.audioNote ? ' · ' + item.audioNote : '');
   }
   function init(item, b) {
     base = b || ''; const a = $('aud'), btn = $('listen'); if (!a || !btn) return;
