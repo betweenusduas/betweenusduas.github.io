@@ -101,3 +101,11 @@ test('building into a repo keeps .git and source/', () => {
   assert.ok(fs.existsSync(path.join(out, '.git')) && fs.existsSync(path.join(out, 'source/keep.txt')));
   assert.ok(fs.existsSync(path.join(out, 'index.html')));
 });
+test('links page lists every platform, a share button and the QR code', () => {
+  const out = build([]);
+  const html = fs.readFileSync(path.join(out, 'links/index.html'), 'utf8');
+  for (const s of ['https://betweenusduas.github.io/', 'https://www.instagram.com/between.us.duas/', 'https://www.tiktok.com/@between.us.duas', 'https://www.youtube.com/@betweenusduas', 'https://www.facebook.com/1427283953802019', 'mailto:between.us.duas@gmail.com', 'id="sharesite"', 'qr.png', 'qr-card.png']) assert.ok(html.includes(s), s);
+  for (const f of ['qr.png', 'qr-card.png']) assert.ok(fs.existsSync(path.join(out, 'assets', f)), f);
+  assert.match(fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8'), /\/links\//);
+  assert.ok(fs.readFileSync(path.join(out, 'index.html'), 'utf8').includes('facebook.com/1427283953802019'));
+});
