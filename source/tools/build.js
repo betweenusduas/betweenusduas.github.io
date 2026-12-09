@@ -12,6 +12,14 @@ const HANDLE = '@between.us.duas', IG = 'https://www.instagram.com/between.us.du
 const items = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/items.json'), 'utf8'));
 const reels = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/reels.json'), 'utf8'));
 const { TOPICS } = require(path.join(ROOT, 'assets/logic.js'));
+// Published Urdu and Indonesian translations (Quran items), and source names in Arabic for the Arabic interface.
+const TRANS = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/translations.json'), 'utf8'));
+const BOOK_AR = { 'Sahih al-Bukhari': 'صحيح البخاري', 'Sahih Muslim': 'صحيح مسلم', 'Sunan Abi Dawud': 'سنن أبي داود', 'Jami at-Tirmidhi': 'جامع الترمذي', 'Sunan Ibn Majah': 'سنن ابن ماجه' };
+for (const x of items) {
+  const t = TRANS[x.id];
+  if (t) { x.t = { full: t.full, ur: t.ur, id: t.id }; x.src_ar = `سورة ${t.surah} ${t.ayah}`; }
+  else { const m = x.src.match(/^(.*?) (\d+\w*)$/); if (m && BOOK_AR[m[1]]) x.src_ar = `${BOOK_AR[m[1]]} ${m[2]}`; }
+}
 // Quran items get the full-ayah recitation by Mishary Alafasy from audio/ (SSSAAA.mp3, or SSSAAA-BBB.mp3 for a range).
 const AUDIO = path.join(ROOT, 'audio');
 for (const x of items) {
@@ -36,7 +44,7 @@ function rel(from, to) {
   return PREVIEW ? (r.endsWith('/') || r === '' ? r + 'index.html' : r) : (r || './');
 }
 const asset = (from, f) => '../'.repeat(from ? from.split('/').filter(Boolean).length : 0) + 'assets/' + f;
-const FONTS = 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&family=Lora:ital,wght@1,400;1,500&family=Inter:wght@400;500;600&display=swap';
+const FONTS = 'https://fonts.googleapis.com/css2?family=Lora:ital,wght@1,400;1,500&family=Inter:wght@400;500;600&display=swap';
 const longDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d, 12)); };
 const moon = '<svg class="moon" viewBox="0 0 40 40" aria-hidden="true"><path d="M25 7.5A13 13 0 1 0 25 32.5A10.5 10.5 0 1 1 25 7.5Z" fill="none" stroke="#e3b5a4" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 
@@ -64,23 +72,31 @@ function head(from, { title, desc, canonical, bodyAttr = '' }) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="${FONTS}" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="${FONTS}" rel="stylesheet"></noscript>
+<link rel="preload" href="${asset(from, 'fonts/amiri-quran-arabic-400-normal.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset(from, 'site.css')}">
 </head>
 <body${bodyAttr}>
 `;
 }
-const NAV = [['', 'Today'], ['duas/', 'All duas'], ['reminders/', 'Reminders'], ['reels/', 'Reels'], ['about/', 'About']];
-const nav = (from, current) => `<nav class="nav" aria-label="Site">${NAV.map(([p, t]) => `<a href="${rel(from, p)}"${p === current ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+// Reminders and Reels show in the menus only from the day the first one is published (data-from, checked in the browser).
+const firstDate = list => list.map(x => x.date).filter(Boolean).sort()[0] || null;
+const FROM = { 'reminders/': firstDate(items.filter(x => x.kind === 'reminder')), 'reels/': firstDate(reels.filter(r => r.approved)) };
+const gate = p => (p in FROM ? (FROM[p] ? ` data-from="${FROM[p]}"` : null) : '');
+const NAV = [['', 'Today'], ['duas/', 'All duas'], ['moments/', 'Every moment'], ['reminders/', 'Reminders'], ['reels/', 'Reels'], ['about/', 'About']].filter(([p]) => gate(p) !== null);
+const nav = (from, current) => `<nav class="nav" aria-label="Site">${NAV.map(([p, t]) => `<a href="${rel(from, p)}"${gate(p)}${p === current ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
 const logo = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M25 7.5A13 13 0 1 0 25 32.5A10.5 10.5 0 1 1 25 7.5Z" fill="none" stroke="#e3b5a4" stroke-width="2" stroke-linejoin="round"/></svg>';
-const header = (from, current) => `<header class="site"><a class="brand" href="${rel(from, '')}">${logo}Between <span>Us</span></a>${nav(from, current)}<a class="cta" href="${rel(from, from === 'duas/' ? '' : 'duas/')}">${from === 'duas/' ? "Today's dua" : 'All duas'} →</a></header>`;
+const langSel = `<label class="langsel"><span class="sr">Language</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17"/></svg><select class="lang no-i18n" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option><option value="ur">اردو</option><option value="id">Indonesia</option></select></label>`;
+const header = (from, current) => `<header class="site"><a class="brand" href="${rel(from, '')}">${logo}Between <span>Us</span></a>${nav(from, current)}${langSel}<a class="cta" href="${rel(from, from === 'duas/' ? '' : 'duas/')}">${from === 'duas/' ? "Today's dua" : 'All duas'} →</a></header>`;
 const ICON = {
   '': '<path d="M15 4.5A8 8 0 1 0 15 19.5A6.4 6.4 0 1 1 15 4.5Z"/>',
   'duas/': '<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/>',
   'reminders/': '<path d="M12 3.5l2.2 4.9 5.3.5-4 3.6 1.2 5.2L12 15l-4.7 2.7 1.2-5.2-4-3.6 5.3-.5z"/>',
-  'reels/': '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>'
+  'reels/': '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>',
+  'moments/': '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  'about/': '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/>'
 };
-const TABS = [['', 'Today'], ['duas/', 'Duas'], ['reminders/', 'Reminders'], ['reels/', 'Reels']];
-const tabbar = (from, current) => `<nav class="tabbar" aria-label="Sections">${TABS.map(([p, t]) => `<a href="${rel(from, p)}"${p === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${ICON[p]}</svg>${t}</a>`).join('')}</nav>`;
+const TABS = [['', 'Today'], ['duas/', 'Duas'], ['moments/', 'Moments'], ['reminders/', 'Reminders'], ['reels/', 'Reels'], ['about/', 'About']].filter(([p]) => gate(p) !== null);
+const tabbar = (from, current) => `<nav class="tabbar" aria-label="Sections">${TABS.map(([p, t]) => `<a href="${rel(from, p)}"${gate(p)}${p === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${ICON[p]}</svg>${t}</a>`).join('')}</nav>`;
 const listen = x => `<div class="listen" id="listenbox"${x && x.audio ? '' : ' hidden'}><button id="listen" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg><span>Listen to the recitation</span></button><audio id="aud" preload="none"></audio><small id="reciter">${x && x.audio ? 'Recitation: ' + x.reciter + (x.audioNote ? ' · ' + x.audioNote : '') : ''}</small></div>`;
 const sharePanel = () => `<section class="share" aria-labelledby="share-h">
     <div class="phone" id="phone"><img id="pv" alt="Preview of the image" width="1080" height="1920"></div>
@@ -105,7 +121,7 @@ const sharePanel = () => `<section class="share" aria-labelledby="share-h">
 const FB = 'https://www.facebook.com/1427283953802019';
 const PLATFORMS = [['Instagram', IG], ['TikTok', 'https://www.tiktok.com/@between.us.duas'], ['YouTube', 'https://www.youtube.com/@betweenusduas'], ['Facebook', FB], ['Email', 'mailto:between.us.duas@gmail.com']];
 const footer = from => `<footer class="site">${nav(from, 'x')}<p class="follow">Follow Between Us: ${PLATFORMS.map(([t, u]) => `<a href="${u}">${t}</a>`).join(' · ')} · <a href="${rel(from, 'links/')}">All links &amp; QR code</a></p><p>${HANDLE} · Translations are quoted word for word and credited on every card. <a href="${rel(from, 'about/')}">Sources</a></p></footer>`;
-const scripts = (from, list) => list.map(f => `<script src="${asset(from, f)}"></script>`).join('\n');
+const scripts = (from, list) => ['i18n.js', ...list.filter(f => f !== 'i18n.js')].map(f => `<script src="${asset(from, f)}"></script>`).join('\n');
 
 function cardHTML(x, labelText, dateText, idAttr) {
   const id = k => (idAttr ? ` id="${k}"` : '');
@@ -128,9 +144,10 @@ function write(rp, html) {
 }
 
 // Remove only what this script generates, so building into the repo root keeps .git and source/.
-for (const f of ['index.html', '404.html', 'sitemap.xml', 'robots.txt', '.nojekyll', 'assets', 'dua', 'reminder', 'duas', 'reminders', 'reels', 'about']) fs.rmSync(path.join(OUT, f), { recursive: true, force: true });
+for (const f of ['index.html', '404.html', 'sitemap.xml', 'robots.txt', '.nojekyll', 'assets', 'dua', 'reminder', 'duas', 'reminders', 'reels', 'about', 'moments']) fs.rmSync(path.join(OUT, f), { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-for (const f of ['site.css', 'day.js', 'logic.js', 'card.js', 'share.js', 'audio.js', 'today.js', 'list.js', 'item.js', 'stars.svg', 'og.png', 'qr.png', 'qr-card.png'].filter(f => fs.existsSync(path.join(ROOT, 'assets', f)))) fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(OUT, 'assets', f));
+for (const f of ['site.css', 'day.js', 'logic.js', 'card.js', 'share.js', 'audio.js', 'i18n.js', 'today.js', 'list.js', 'item.js', 'moments.js', 'stars.svg', 'og.png', 'qr.png', 'qr-card.png'].filter(f => fs.existsSync(path.join(ROOT, 'assets', f)))) fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(OUT, 'assets', f));
+fs.cpSync(path.join(ROOT, 'assets', 'fonts'), path.join(OUT, 'assets', 'fonts'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'assets/items.js'), '// Generated by tools/build.js from content/items.json\nvar ITEMS = ' + JSON.stringify(items) + ';\nvar PREVIEW = ' + PREVIEW + ';\n');
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 fs.mkdirSync(path.join(OUT, 'assets/audio/hadith'), { recursive: true });
@@ -150,11 +167,6 @@ write('', head('', { title: 'Dua of the Day · Between Us', desc: 'A new dua eve
     </div>
     <a class="hint" id="permalink" href="${rel('', itemPath(first))}">Open this dua on its own page</a>
   </section>
-  <section class="explore" aria-label="Explore">
-    <a href="${rel('', 'duas/')}"><strong>All duas</strong><small>Every dua shared so far</small></a>
-    <a href="${rel('', 'reminders/')}"><strong>Reminders</strong><small>From the Quran and Sunnah</small></a>
-    <a href="${rel('', 'reels/')}"><strong>Reels</strong><small>${reels.some(r => r.approved && r.date <= TODAY) ? 'Short dua videos' : 'Coming soon'}</small></a>
-  </section>
   ${sharePanel()}
   <p class="hint center">A new dua appears every day at midnight.</p>
 </main>
@@ -165,14 +177,24 @@ ${scripts('', ['day.js', 'logic.js', 'items.js', 'card.js', 'share.js', 'audio.j
 </html>
 `);
 
+// Duas for every moment: sections of existing items (by id) and library-only items (no date, own page).
+const byId = Object.fromEntries(items.map(x => [x.id, x]));
+const LIB = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/library.json'), 'utf8')).sections.map(sec => ({
+  key: sec.key, title: sec.title,
+  items: sec.items.map(r => { const x = typeof r === 'string' ? byId[r] : Object.assign({}, r, { section: sec.title }); if (!x) throw new Error('library: unknown item ' + r); return x; })
+}));
+const libItems = LIB.flatMap(sec => sec.items.filter(x => x.lib));
+for (const x of libItems) { const m = x.src.match(/^(.*?) (\d+\w*)$/); if (m && BOOK_AR[m[1]]) x.src_ar = `${BOOK_AR[m[1]]} ${m[2]}`; }
+fs.writeFileSync(path.join(OUT, 'assets/library.js'), '// Generated by tools/build.js from content/library.json\nvar LIBRARY = ' + JSON.stringify(LIB) + ';\n');
+
 // Item pages
-for (const x of items) {
+for (const x of [...items, ...libItems]) {
   const from = itemPath(x), kindName = x.kind === 'reminder' ? 'Reminder' : 'Dua';
-  const back = x.kind === 'reminder' ? ['reminders/', 'All reminders'] : ['duas/', 'All duas'];
+  const back = x.lib ? ['moments/', 'Duas for every moment'] : x.kind === 'reminder' ? ['reminders/', 'All reminders'] : ['duas/', 'All duas'];
   write(from, head(from, { title: `${kindName}: ${x.src} · Between Us`, desc: `${x.en} (${x.src}, translation: ${x.tr})`, canonical: itemPath(x), bodyAttr: ` data-base="${'../'.repeat(from.split('/').filter(Boolean).length)}"` }) +
 `${header(from, back[0])}
 <main>
-  ${cardHTML(x, kindName, 'Shared on ' + longDate(x.date), true)}
+  ${cardHTML(x, kindName, x.lib ? x.section : 'Shared on ' + longDate(x.date), true)}
   ${sharePanel()}
   <section class="more" aria-label="Source">
     ${listen(x)}
@@ -233,6 +255,24 @@ write('reels/', head('reels/', { title: 'Reels · Between Us', desc: 'Short dua 
 ${footer('reels/')}
 ${tabbar('reels/', 'reels/')}
 ${scripts('reels/', ['card.js', 'share.js'])}
+<script>BUShare.tabs()</script>
+</body>
+</html>
+`);
+
+// Duas for every moment
+write('moments/', head('moments/', { title: 'Duas for every moment · Between Us', desc: 'Duas for mornings and evenings, sleep, worry, travel, food, rain, illness, anger and prayer, from the Quran and authentic Sunnah, with credited translations.', canonical: 'moments/' }) +
+`${header('moments/', 'moments/')}
+<main class="page">
+  <h1>Duas for every moment</h1>
+  <p class="lede">Duas for the moments of your day, from the Quran and authentic hadith. Each one shows its grade, its source and the published translation it quotes.</p>
+  <nav class="chips" id="jump" aria-label="Moments"></nav>
+  <div id="moments" data-base="../"></div>
+  <noscript><p class="empty">Turn on JavaScript to see the duas.</p></noscript>
+</main>
+${footer('moments/')}
+${tabbar('moments/', 'moments/')}
+${scripts('moments/', ['day.js', 'logic.js', 'items.js', 'library.js', 'share.js', 'moments.js'])}
 <script>BUShare.tabs()</script>
 </body>
 </html>
@@ -316,7 +356,7 @@ document.getElementById('sharesite').addEventListener('click', async e => {
 `);
 
 // 404 (served from any path, so it uses absolute links)
-const abs = h => h.replace(/(href|src)="(?:\.\.\/)*(assets\/|duas\/|reminders\/|reels\/|about\/)/g, '$1="/$2').replace(/href="(?:\.\/|index\.html)"/g, 'href="/"');
+const abs = h => h.replace(/(href|src)="(?:\.\.\/)*(assets\/|duas\/|moments\/|reminders\/|reels\/|about\/)/g, '$1="/$2').replace(/href="(?:\.\/|index\.html)"/g, 'href="/"');
 write('404.html', abs(head('', { title: 'Not found · Between Us', desc: 'Page not found.', canonical: '' }) +
 `${header('', 'x')}
 <main class="page nf">
@@ -332,7 +372,7 @@ ${scripts('', ['share.js'])}
 </html>
 `));
 const pub = items.filter(x => x.date <= TODAY);
-const urls = ['', 'duas/', 'reminders/', 'reels/', 'about/', 'links/', ...pub.map(itemPath)];
+const urls = ['', 'duas/', ...['reminders/', 'reels/'].filter(p => FROM[p] && FROM[p] <= TODAY), 'moments/', 'about/', 'links/', ...pub.map(itemPath), ...libItems.map(itemPath)];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(u => `  <url><loc>${SITE}/${u}</loc></url>`).join('\n')}

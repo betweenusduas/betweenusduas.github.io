@@ -109,3 +109,53 @@ test('links page lists every platform, a share button and the QR code', () => {
   assert.match(fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8'), /\/links\//);
   assert.ok(fs.readFileSync(path.join(out, 'index.html'), 'utf8').includes('facebook.com/1427283953802019'));
 });
+
+test('menus: no Reels until a reel is approved, Reminders gated by the first reminder date, no explore cards', () => {
+  const out = build([]);
+  const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  const first = items.filter(x => x.kind === 'reminder').map(x => x.date).sort()[0];
+  assert.ok(!html.includes('class="explore"'));
+  assert.ok(!/href="[^"]*reels\/"/.test(html), 'no reels link');
+  assert.ok(html.includes(`data-from="${first}"`));
+  assert.ok(!fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8').includes('/reels/'));
+});
+
+test('Arabic fonts are self-hosted and include the Quran small sukun page font', () => {
+  const out = build([]);
+  for (const f of ['amiri-quran-arabic-400-normal.woff2', 'amiri-arabic-400-normal.woff2', 'OFL.txt']) assert.ok(fs.existsSync(path.join(out, 'assets/fonts', f)), f);
+  const css = fs.readFileSync(path.join(out, 'assets/site.css'), 'utf8');
+  assert.match(css, /font-family:'Amiri Quran'[^}]*fonts\/amiri-quran-arabic-400-normal\.woff2/);
+  assert.ok(!fs.readFileSync(path.join(out, 'index.html'), 'utf8').includes('family=Amiri'));
+});
+
+test('translations come verbatim from the saved official texts', () => {
+  const tr = require('../content/translations.json');
+  const ur = require('../content/official/ur_maududi.json').verses, id = require('../content/official/id_kemenag.json').verses;
+  let n = 0;
+  for (const x of items.filter(i => i.type === 'quran')) {
+    const m = x.src.match(/(\d+):(\d+)(?:[–-](\d+))?/), s = +m[1], a = +m[2], b = m[3] ? +m[3] : a;
+    for (const [l, src] of [['ur', ur], ['id', id]]) {
+      const want = Array.from({ length: b - a + 1 }, (_, i) => src[`${s}:${a + i}`].replace(/\s*\[\d+\]/g, '').trim()).join(' ');
+      assert.strictEqual(tr[x.id][l].text, want, `${x.id} ${l}`); n++;
+    }
+  }
+  assert.strictEqual(n, 68);
+});
+
+test('duas for every moment: every section item has a page, a source link, a credited translation and a grade', () => {
+  const out = build([]);
+  const lib = require('../content/library.json');
+  const byId = Object.fromEntries(items.map(x => [x.id, x]));
+  let n = 0;
+  for (const sec of lib.sections) for (const r of sec.items) {
+    const x = typeof r === 'string' ? byId[r] : r;
+    assert.ok(x, String(r)); n++;
+    assert.ok(x.ar && x.en && x.tr && x.src && x.link, x.slug);
+    if (x.type === 'hadith') assert.match(x.grade, /^(Sahih|Hasan)/, x.slug);
+    const html = fs.readFileSync(path.join(out, 'dua', x.slug, 'index.html'), 'utf8');
+    assert.ok(html.includes(`Translation: ${x.tr}`), x.slug);
+  }
+  assert.strictEqual(n, 21);
+  assert.ok(fs.readFileSync(path.join(out, 'moments/index.html'), 'utf8').includes('Duas for every moment'));
+  assert.ok(fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8').includes('/moments/'));
+});

@@ -5,7 +5,7 @@
   function label(playing) {
     const b = $('listen'); if (!b) return;
     b.setAttribute('aria-pressed', String(playing));
-    b.querySelector('span').textContent = playing ? 'Pause' : 'Listen to the recitation';
+    b.querySelector('span').textContent = BUI18N.s(playing ? 'Pause' : 'Listen to the recitation');
     b.querySelector('path').setAttribute('d', playing ? 'M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z' : 'M8 5.5v13l10.5-6.5z');
   }
   function set(item) {

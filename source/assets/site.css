@@ -4,6 +4,13 @@
    COLOUR midnight teal #0f2e33, warm white #f6f1e7, dusty rose #e3b5a4
    TYPE Amiri / Amiri Quran for Arabic, Lora italic for English, Inter for labels
    LAYOUT Today: one screen card, everything else below the fold; other pages: slim header, one column */
+/* Arabic fonts are self-hosted (SIL OFL, assets/fonts/OFL.txt) so the saved image never falls back to a font without Quran marks */
+@font-face{font-family:'Amiri Quran';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/amiri-quran-arabic-400-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'Amiri Quran';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/amiri-quran-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Amiri';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/amiri-arabic-400-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'Amiri';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/amiri-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Amiri';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/amiri-arabic-700-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'Amiri';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/amiri-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{--bg:#0f2e33;--panel:#143a40;--ink:#f6f1e7;--soft:#b9c7c4;--acc:#e3b5a4;--line:rgba(246,241,231,.14);color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
@@ -54,6 +61,8 @@ h1{font:600 clamp(30px,6vw,42px)/1.08 Inter,sans-serif;letter-spacing:-.02em;mar
 input[type=search]{font:16px Inter,sans-serif;width:100%;min-height:48px;padding:0 16px;border-radius:12px;border:1.5px solid rgba(246,241,231,.3);background:var(--panel);color:var(--ink)}
 input[type=search]::placeholder{color:#8fa3a0}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+a.chip{display:inline-flex;align-items:center;text-decoration:none}
+.moment{scroll-margin-top:72px}
 .chip{flex:none;min-height:40px;padding:0 14px;font-size:14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink)}
 .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#14262a}
 .count{color:var(--soft);font-size:14px;margin:0 0 12px}
@@ -86,12 +95,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 header.site{position:sticky;top:0;z-index:5;background:rgba(11,35,40,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 header.site .brand{display:inline-flex;align-items:center;gap:8px}
 header.site .brand svg{width:22px;height:22px}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:none;grid-template-columns:repeat(4,1fr);background:rgba(11,35,40,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px max(6px,env(safe-area-inset-bottom));transition:transform .25s ease}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:none;grid-auto-flow:column;grid-auto-columns:1fr;background:rgba(11,35,40,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px max(6px,env(safe-area-inset-bottom));transition:transform .25s ease}
 .tabbar a{display:grid;justify-items:center;gap:2px;padding:6px 0;min-height:52px;color:var(--soft);text-decoration:none;font-size:12px}
 .tabbar a svg{width:22px;height:22px}
 .tabbar a[aria-current=page]{color:var(--acc)}
 .tabbar.away{transform:translateY(110%)}
-@media(max-width:700px){.tabbar{display:grid}header.site nav{display:none}body.has-tabs{padding-bottom:76px}}
+@media(max-width:700px){.tabbar{display:grid}header.site nav{display:none}footer.site>.nav{display:none}body.has-tabs{padding-bottom:76px}}
 /* share panel */
 .share{max-width:860px;margin:0 auto;padding:28px 20px 36px;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:28px;align-items:center;border-top:1px solid var(--line)}
 .phone{width:200px;aspect-ratio:9/16;margin:0 auto;border-radius:30px;padding:9px;background:#071a1e;box-shadow:0 0 0 1.5px rgba(246,241,231,.18),0 24px 50px rgba(0,0,0,.35);position:relative}
@@ -167,3 +176,19 @@ footer.site .follow a{color:var(--acc)}
 .qr{margin-top:26px;padding-top:22px;border-top:1px solid var(--line);width:100%;display:grid;justify-items:center;gap:10px}
 .qr h2{font:600 20px/1.2 Inter,sans-serif;margin:0}
 .qr img{width:min(280px,70vw);height:auto;border-radius:14px}
+/* language */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.langsel{display:inline-flex;align-items:center;gap:6px;color:var(--soft);margin-inline-start:auto}
+.langsel svg{width:18px;height:18px}
+.langsel select{font:500 14px Inter,sans-serif;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 8px;min-height:34px}
+.langsel option{background:#0f2e33;color:#f6f1e7}
+header.site{flex-wrap:nowrap}
+@media(min-width:701px){header.site nav{margin-inline-start:auto}.langsel{margin-inline-start:12px}}
+@media(max-width:700px){.langsel select{max-width:108px}header.site .brand{font-size:16px}}
+.en[lang=ur]{font-style:normal;font-family:Amiri,"Noto Nastaliq Urdu",serif;line-height:1.9}
+[dir=rtl] .item .en{text-align:right}
+.card.tight{gap:10px}.card.tight .body{gap:10px}.card.tight .moon{display:none}.card.tight .handle{padding-top:10px}
+.card.tight .en[lang=ur]{line-height:1.6}.card.tight .ar{line-height:1.7}
+.handle,header.site .brand,.lk small{direction:ltr;unicode-bidi:isolate}
+.src small .note{display:block;margin-bottom:2px}
+[dir=rtl] .lk a{text-align:right}

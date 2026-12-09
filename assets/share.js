@@ -28,17 +28,17 @@
     $('save').addEventListener('click', () => { const g = get(); BUCard.save(g.item, g.dateText, g.label, $('save'), opts); });
     $('copy').addEventListener('click', async () => {
       const x = get().item, b = $('copy');
-      try { await navigator.clipboard.writeText([x.ar, x.en, `${x.src} (Translation: ${x.tr})`, HANDLE].join('\n')); b.textContent = 'Copied ✓'; }
+      try { await navigator.clipboard.writeText([x.ar, x.en, x.trLine != null ? `${x.src} (${x.trLine})` : `${x.src} (Translation: ${x.tr})`, HANDLE].filter(Boolean).join('\n')); b.textContent = BUI18N.s('Copied ✓'); }
       catch (e) { b.textContent = 'Could not copy'; }
-      setTimeout(() => { b.textContent = 'Copy text'; }, 1800);
+      setTimeout(() => { b.textContent = BUI18N.s('Copy text'); }, 1800);
     });
     $('sharelink').addEventListener('click', async () => {
       const g = get(), b = $('sharelink'), url = g.url;
       try {
         if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) await navigator.share({ title: `${g.item.src} · Between Us`, url });
-        else { await navigator.clipboard.writeText(url); b.textContent = 'Link copied ✓'; }
+        else { await navigator.clipboard.writeText(url); b.textContent = BUI18N.s('Link copied ✓'); }
       } catch (e) { if (e && e.name !== 'AbortError') b.textContent = 'Could not share'; }
-      setTimeout(() => { b.textContent = 'Share link'; }, 1800);
+      setTimeout(() => { b.textContent = BUI18N.s('Share link'); }, 1800);
     });
     preview();
   }

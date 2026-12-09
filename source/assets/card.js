@@ -21,7 +21,7 @@
   }
   function layout(ctx, item, s, W) {
     const arFont = `${s.ar}px ${item.type === 'quran' ? '"Amiri Quran", Amiri' : 'Amiri'}, serif`;
-    const enFont = `italic ${s.en}px Lora, Georgia, serif`;
+    const enFont = item.enLang === 'ur' ? `${s.en}px Amiri, serif` : `italic ${s.en}px Lora, Georgia, serif`;
     ctx.font = arFont; const ar = wrap(ctx, item.ar, W - 200);
     ctx.font = enFont; const en = wrap(ctx, item.en, W - 220);
     const arLH = s.ar * (item.type === 'quran' ? 2.0 : 1.85), enLH = s.en * 1.45;
@@ -32,8 +32,13 @@
     if (!document.fonts) return;
     const loads = ['600 40px Inter', '400 36px Inter', '500 40px Inter', 'italic 400 50px Lora', '400 80px Amiri'];
     if (item.type === 'quran') loads.push('400 80px "Amiri Quran"');
-    await Promise.all(loads.map(f => document.fonts.load(f, f.includes('Amiri') ? item.ar : 'Aa').catch(() => {})));
+    const go = () => Promise.all(loads.map(f => document.fonts.load(f, f.includes('Amiri') ? item.ar : 'Aa').catch(() => {})));
+    await go();
+    // Never draw Arabic before its font is ready: a fallback font can drop Quran marks such as the small sukun.
+    for (let i = 0; i < 20 && !arReady(item); i++) { await new Promise(r => setTimeout(r, 150)); await go(); }
   }
+  const arFamily = item => item.type === 'quran' ? '"Amiri Quran"' : 'Amiri';
+  const arReady = item => !document.fonts || document.fonts.check(`80px ${arFamily(item)}`, item.ar);
   function background(ctx, C, W, H) {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, C.bg[0]); g.addColorStop(0.55, C.bg[1]); g.addColorStop(1, C.bg[2]);
@@ -74,11 +79,11 @@
     for (const l of L.ar) { ctx.fillText(l, W / 2, y + (L.arLH - s.ar) / 2); y += L.arLH; }
     ctx.direction = 'ltr'; y += s.gap;
     ctx.fillStyle = C.acc; ctx.globalAlpha = 0.6; ctx.fillRect(W / 2 - 84, y, 168, 3); ctx.globalAlpha = 1; y += 3 + s.gap;
-    ctx.fillStyle = C.ink; ctx.font = L.enFont;
+    ctx.fillStyle = C.ink; ctx.font = L.enFont; ctx.direction = item.enDir === 'rtl' ? 'rtl' : 'ltr';
     for (const l of L.en) { ctx.fillText(l, W / 2, y + (L.enLH - s.en) / 2); y += L.enLH; }
     y += s.gap;
     ctx.fillStyle = C.acc; ctx.font = '500 40px Inter, sans-serif'; ctx.fillText(item.src, W / 2, y); y += 44 + 12;
-    ctx.fillStyle = C.soft; ctx.font = '400 34px Inter, sans-serif'; ctx.fillText('Translation: ' + item.tr, W / 2, y); y += 38 + s.gap;
+    ctx.fillStyle = C.soft; ctx.font = '400 34px Inter, sans-serif'; ctx.fillText(item.trLine != null ? item.trLine : 'Translation: ' + item.tr, W / 2, y); y += 38 + s.gap;
     ctx.fillStyle = C.line; ctx.fillRect(W / 2 - 360, y, 720, 3); y += 3 + 40;
     ctx.fillStyle = C.ink; ctx.font = '600 46px Inter, sans-serif'; ctx.fillText('@between.us.duas', W / 2, y);
     return cv;
