@@ -20,7 +20,7 @@
     return lines;
   }
   function layout(ctx, item, s, W) {
-    const arFont = `${s.ar}px ${item.type === 'quran' ? '"Amiri Quran", Amiri' : 'Amiri'}, serif`;
+    const arFont = `${s.ar}px ${item.type === 'quran' ? '"KFGQPC Hafs", "Amiri Quran", Amiri' : 'Amiri'}, serif`;
     const enFont = item.enLang === 'ur' ? `${s.en}px Amiri, serif` : `italic ${s.en}px Lora, Georgia, serif`;
     ctx.font = arFont; const ar = wrap(ctx, item.ar, W - 200);
     ctx.font = enFont; const en = wrap(ctx, item.en, W - 220);
@@ -31,13 +31,13 @@
   async function ready(item) {
     if (!document.fonts) return;
     const loads = ['600 40px Inter', '400 36px Inter', '500 40px Inter', 'italic 400 50px Lora', '400 80px Amiri'];
-    if (item.type === 'quran') loads.push('400 80px "Amiri Quran"');
+    if (item.type === 'quran') loads.push('400 80px "KFGQPC Hafs"');
     const go = () => Promise.all(loads.map(f => document.fonts.load(f, f.includes('Amiri') ? item.ar : 'Aa').catch(() => {})));
     await go();
     // Never draw Arabic before its font is ready: a fallback font can drop Quran marks such as the small sukun.
     for (let i = 0; i < 20 && !arReady(item); i++) { await new Promise(r => setTimeout(r, 150)); await go(); }
   }
-  const arFamily = item => item.type === 'quran' ? '"Amiri Quran"' : 'Amiri';
+  const arFamily = item => item.type === 'quran' ? '"KFGQPC Hafs"' : 'Amiri';
   const arReady = item => !document.fonts || document.fonts.check(`80px ${arFamily(item)}`, item.ar);
   function background(ctx, C, W, H) {
     const g = ctx.createLinearGradient(0, 0, 0, H);

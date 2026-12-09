@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
-<link rel="preload" href="../../assets/fonts/amiri-quran-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/kfgqpc-uthmanic-script-hafs.otf" as="font" type="font/otf" crossorigin>
 <link rel="stylesheet" href="../../assets/site.css">
 </head>
 <body data-base="../../">
@@ -53,13 +53,14 @@
       </div>
       <div class="btns">
         <button id="save" type="button" class="main">Save image</button>
+        <button id="savevid" type="button" hidden>Save video with sound</button>
         <button id="copy" type="button">Copy text</button>
         <button id="sharelink" type="button">Share link</button>
       </div>
     </div>
   </section>
   <section class="more" aria-label="Source">
-    <div class="listen" id="listenbox" hidden><button id="listen" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg><span>Listen to the recitation</span></button><audio id="aud" preload="none"></audio><small id="reciter"></small></div>
+    <div class="listen" id="listenbox" hidden><button id="listen" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg><span>Listen to the recitation</span></button><audio id="aud" preload="none"></audio><button id="fab" class="fab" type="button" aria-pressed="false" aria-label="Listen to the recitation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button><small id="reciter"></small></div>
     <p class="hint">Grade: Sahih (in Sahih al-Bukhari) · <a href="https://sunnah.com/bukhari:6369">Read the source</a></p>
   </section>
   <nav class="pn" id="pn" aria-label="Previous and next"></nav>

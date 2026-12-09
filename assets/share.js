@@ -13,6 +13,7 @@
   async function preview() {
     if (!get) return;
     const t = ++token, { item, dateText, label } = get();
+    if ($('savevid')) $('savevid').hidden = !item.video;
     try {
       const cv = await BUCard.draw(item, dateText, label, opts);
       if (t !== token) return;
@@ -20,12 +21,31 @@
       $('pv').alt = `Preview of the ${opts.size === 'post' ? 'post' : 'Story'} image: ${item.src}`;
     } catch (e) {}
   }
+  // The Story video (Night card + recitation) is made ahead of time by tools/videos.js.
+  async function saveVideo(item, btn) {
+    const old = btn.textContent; btn.disabled = true; btn.textContent = BUI18N.s('Preparing video…');
+    try {
+      const r = await fetch((document.body.dataset.base || '') + item.video);
+      if (!r.ok) throw new Error(r.status);
+      const blob = await r.blob(), name = `between-us-${item.slug}.mp4`;
+      const file = new File([blob], name, { type: 'video/mp4' });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        try { await navigator.share({ files: [file], title: 'Dua from Between Us' }); } catch (e) { if (e && e.name !== 'AbortError') throw e; }
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }
+      btn.textContent = BUI18N.s('Video ready ✓');
+    } catch (e) { btn.textContent = BUI18N.s('Could not get the video'); }
+    setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 2200);
+  }
   function init(getter) {
     get = getter; mark();
     for (const b of document.querySelectorAll('[data-theme]')) b.addEventListener('click', () => { opts.theme = b.dataset.theme; save(); });
     for (const b of document.querySelectorAll('[data-size]')) b.addEventListener('click', () => { opts.size = b.dataset.size; save(); });
     function save() { try { localStorage.setItem('bu-img', JSON.stringify(opts)); } catch (e) {} mark(); preview(); }
     $('save').addEventListener('click', () => { const g = get(); BUCard.save(g.item, g.dateText, g.label, $('save'), opts); });
+    if ($('savevid')) $('savevid').addEventListener('click', () => saveVideo(get().item, $('savevid')));
     $('copy').addEventListener('click', async () => {
       const x = get().item, b = $('copy');
       try { await navigator.clipboard.writeText([x.ar, x.en, x.trLine != null ? `${x.src} (${x.trLine})` : `${x.src} (Translation: ${x.tr})`, HANDLE].filter(Boolean).join('\n')); b.textContent = BUI18N.s('Copied ✓'); }

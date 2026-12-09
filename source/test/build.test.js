@@ -122,7 +122,7 @@ test('menus: no Reels until a reel is approved, Reminders gated by the first rem
 
 test('Arabic fonts are self-hosted and include the Quran small sukun page font', () => {
   const out = build([]);
-  for (const f of ['amiri-quran-arabic-400-normal.woff2', 'amiri-arabic-400-normal.woff2', 'OFL.txt']) assert.ok(fs.existsSync(path.join(out, 'assets/fonts', f)), f);
+  for (const f of ['kfgqpc-uthmanic-script-hafs.otf', 'KFGQPC-LICENSE.txt', 'amiri-arabic-400-normal.woff2', 'OFL.txt']) assert.ok(fs.existsSync(path.join(out, 'assets/fonts', f)), f);
   const css = fs.readFileSync(path.join(out, 'assets/site.css'), 'utf8');
   assert.match(css, /font-family:'Amiri Quran'[^}]*fonts\/amiri-quran-arabic-400-normal\.woff2/);
   assert.ok(!fs.readFileSync(path.join(out, 'index.html'), 'utf8').includes('family=Amiri'));
@@ -158,4 +158,16 @@ test('duas for every moment: every section item has a page, a source link, a cre
   assert.strictEqual(n, 21);
   assert.ok(fs.readFileSync(path.join(out, 'moments/index.html'), 'utf8').includes('Duas for every moment'));
   assert.ok(fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8').includes('/moments/'));
+});
+
+test('save video: every item with a recitation has its Story video and the button; the floating play button is there', () => {
+  const out = build([]);
+  for (const x of items) {
+    const html = fs.readFileSync(path.join(out, x.kind === 'reminder' ? 'reminder' : 'dua', x.slug, 'index.html'), 'utf8');
+    assert.ok(html.includes('id="savevid"'), x.slug);
+    if (html.includes('"audio":"assets/')) {
+      assert.ok(fs.existsSync(path.join(out, 'assets/video', x.slug + '.mp4')), 'video ' + x.slug);
+      assert.ok(html.includes('id="fab"'), 'fab ' + x.slug);
+    }
+  }
 });
