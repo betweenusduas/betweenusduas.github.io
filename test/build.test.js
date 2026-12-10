@@ -74,7 +74,7 @@ test('v3: 404 page uses absolute links', () => {
   const html = fs.readFileSync(path.join(out, '404.html'), 'utf8');
   for (const [, href] of html.matchAll(/(?:href|src)="([^"#]+)"/g)) if (!/^(https?:|data:)/.test(href)) assert.ok(href.startsWith('/'), href);
 });
-const HADITH_AUDIO = ['A05', 'A11', 'A13', 'A15', 'A21', 'A25', 'D13', 'D17', 'D18', 'D19', 'D20'];
+const HADITH_AUDIO = ['A01', 'A03', 'A05', 'A11', 'A13', 'A15', 'A17', 'A19', 'A21', 'A23', 'A25', 'D13', 'D14', 'D17', 'D18', 'D19', 'D20', 'R06'];
 test('audio: every Quran item has its Alafasy recitation file, hadith items have none', () => {
   const out = build([]);
   const src = fs.readFileSync(path.join(out, 'assets/items.js'), 'utf8');

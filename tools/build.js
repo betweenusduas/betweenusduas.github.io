@@ -30,7 +30,7 @@ for (const x of items) {
   if (!fs.existsSync(path.join(AUDIO, f))) throw new Error('missing recitation ' + f + ' for ' + x.id);
   x.audio = 'assets/audio/' + f; x.reciter = 'Mishary Alafasy'; x.audioNote = 'full ayah';
 }
-// Hadith duas with a checked recording (Hisn al-Muslim, Hamad Al-Durayhim) in audio/hadith/<slug>.mp3.
+// Hadith duas with a checked recording (Hamad Al-Durayhim: Hisn al-Muslim or Riyad as-Salihin) in audio/hadith/<slug>.mp3.
 for (const x of items) if (x.type === 'hadith' && fs.existsSync(path.join(AUDIO, 'hadith', x.slug + '.mp3'))) { x.audio = `assets/audio/hadith/${x.slug}.mp3`; x.reciter = 'Hamad Al-Durayhim'; }
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -296,7 +296,7 @@ write('about/', head('about/', { title: 'About · Between Us', desc: 'About Betw
     <li>Quran: Arabic from the Uthmani mushaf text. English is the Saheeh International translation, quoted word for word.</li>
     <li>Hadith: only hadith graded sahih or hasan, with the grade shown. English is quoted word for word from sunnah.com, or from HadeethEnc.com where sunnah.com has no translation.</li>
     <li>Every card names its translation and links to its source, so you can check it.</li>
-    <li>Recitation: Quran duas have a Listen button that plays the full ayah recited by Mishary Alafasy. Some hadith duas have a recording by Hamad Al-Durayhim from Hisn al-Muslim, matched word for word to the text shown.</li>
+    <li>Recitation: Quran duas have a Listen button that plays the full ayah recited by Mishary Alafasy. Some hadith duas have a recording by Hamad Al-Durayhim, from his readings of Hisn al-Muslim and Riyad as-Salihin published by IslamHouse.com, matched word for word to the text shown.</li>
   </ul>
   <h2>Share a dua</h2>
   <p>On any dua, choose a background (Night, Dawn or Sand) and a size (Story or Post), then tap <strong>Save image</strong>. You can also copy the text, share the link, or screenshot the first screen.</p>
