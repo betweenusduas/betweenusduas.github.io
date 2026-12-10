@@ -1,0 +1,6 @@
+{
+  "name": "between-us-site",
+  "private": true,
+  "description": "Source for betweenusduas.github.io",
+  "scripts": { "build": "node tools/build.js ..", "test": "node --test" }
+}

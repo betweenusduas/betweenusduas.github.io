@@ -1,0 +1,48 @@
+# Tests the site, builds it and publishes it to the main branch (GitHub Pages).
+# A failing test stops the publish, so a broken change never reaches the live site.
+name: Test and publish
+on:
+  push:
+    branches: [source, source-test]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TARGET: ${{ github.ref_name == 'source' && 'main' || 'build-test' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests
+        run: TZ=Europe/London node --test
+      - name: Build
+        run: node tools/build.js "$RUNNER_TEMP/site" --today="$(TZ=Europe/London date +%F)"
+      - name: Check every page, script, sound and video link resolves
+        run: node tools/check-site.js "$RUNNER_TEMP/site"
+      - name: Publish to ${{ env.TARGET }}
+        run: |
+          set -e
+          git config --global user.name "Between Us"
+          git config --global user.email "betweenusduas@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$TARGET" >/dev/null; then
+            git clone --quiet --depth 1 --branch "$TARGET" "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$RUNNER_TEMP/out"
+          else
+            git clone --quiet --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$RUNNER_TEMP/out"
+            git -C "$RUNNER_TEMP/out" checkout --orphan "$TARGET"
+          fi
+          cd "$RUNNER_TEMP/out"
+          git rm -rq --ignore-unmatch . >/dev/null
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r "$RUNNER_TEMP/site/." .
+          cp "$GITHUB_WORKSPACE/SITE_README.md" README.md
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
+          git commit -q -m "Publish from ${GITHUB_SHA::7}"
+          git push --quiet origin "HEAD:$TARGET"
