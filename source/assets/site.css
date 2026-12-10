@@ -198,3 +198,68 @@ header.site{flex-wrap:nowrap}
 .handle,header.site .brand,.lk small{direction:ltr;unicode-bidi:isolate}
 .src small .note{display:block;margin-bottom:2px}
 [dir=rtl] .lk a{text-align:right}
+/* ---------- v4 polish: same look, finer details ---------- */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--soft2:#9fb2ae;caret-color:var(--acc);scrollbar-color:rgba(227,181,164,.35) transparent}
+::selection{background:rgba(227,181,164,.35);color:var(--ink)}
+a{text-underline-offset:.2em;text-decoration-thickness:1px}
+.date,.count,.src{font-variant-numeric:tabular-nums}
+select:focus-visible,.chip:focus-visible,.tabbar a:focus-visible,.pn a:focus-visible,.item a:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:12px}
+h1,h2{text-wrap:balance}
+h1{letter-spacing:-.025em}
+/* press feedback on everything tappable */
+button,.btn,.chip,.pn a,.lk a,.tabbar a,header.site .cta{transition:transform 140ms var(--ease-out),background-color 180ms ease,border-color 180ms ease,color 180ms ease;-webkit-tap-highlight-color:transparent}
+button:active,.btn:active,.chip:active,.lk a:active,header.site .cta:active{transform:scale(.97)}
+.pn a:active,.tabbar a:active{transform:scale(.98)}
+.fab{transition:transform 160ms var(--ease-out),background-color 180ms ease,color 180ms ease}
+.fab:active{transform:scale(.92)}
+/* card lift only where there is a real hover */
+.item:hover{transform:none}
+@media(hover:hover){.item:hover{transform:translateY(-2px)}}
+.item{transition:transform 220ms var(--ease-out),border-color 200ms ease}
+/* the dua arrives once, softly */
+.card .ar,.card .en,.card .src{animation-duration:.7s;animation-timing-function:var(--ease-out)}
+/* phone header: brand, language and the pill fit on one line */
+@media(max-width:700px){
+  header.site{gap:8px;padding:8px 14px}
+  header.site .brand{font-size:16px;gap:6px;flex:none}
+  header.site .brand svg{width:20px;height:20px}
+  .langsel{gap:4px}
+  .langsel select{font-size:13px;max-width:96px;min-height:34px;padding:4px 6px}
+  header.site .cta{font-size:13px;padding:9px 12px;flex:none}
+}
+@media(max-width:400px){.langsel svg{display:none}.langsel select{max-width:88px}}
+/* tab bar: a soft pill behind the current tab */
+.tabbar a{position:relative}
+.tabbar a svg{padding:3px 14px;box-sizing:content-box;border-radius:999px;transition:background-color 200ms ease}
+.tabbar a[aria-current=page] svg{background:rgba(227,181,164,.14)}
+.tabbar a{gap:3px;padding-top:4px}
+/* section headings on Every moment */
+.moment{margin-top:34px}
+.moment h2{font:600 22px/1.2 Inter,sans-serif;letter-spacing:-.01em;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.moment h2::after{content:"";flex:1;height:1px;background:var(--line)}
+/* chip rows scroll with soft edges instead of a hard cut */
+.chips{scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:24px}
+.chips::-webkit-scrollbar{display:none}
+[dir=rtl] .chips{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 28px),transparent);padding-right:0;padding-left:24px}
+.chip:hover{border-color:rgba(227,181,164,.5)}
+/* search box */
+input[type=search]{transition:border-color 180ms ease;background:rgba(20,58,64,.7)}
+input[type=search]:focus{border-color:var(--acc);outline:none}
+input[type=search]:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(227,181,164,.25)}
+/* list cards: calmer meta and link */
+.item{border-radius:18px;padding:22px 22px 18px}
+.meta a.open,.item a.open{color:var(--acc);text-decoration:none;font-weight:500}
+.item a.open:hover{text-decoration:underline}
+/* previous / next: a lone link takes the full row */
+.pn:has(> span:first-child) > span,.pn:has(> span:last-child) > span{display:none}
+.pn:has(> span) a{grid-column:1/-1;text-align:center}
+.pn a{transition:border-color 180ms ease,transform 140ms var(--ease-out)}
+/* share panel: a little more air, one divider less */
+.share{padding-top:36px;padding-bottom:40px}
+.opts h2{letter-spacing:-.01em}
+.seg button{transition:background-color 180ms ease,color 180ms ease}
+/* footer reads as one quiet block */
+footer.site{line-height:1.7}
+footer.site a{text-underline-offset:.25em}
+@media(prefers-reduced-motion:reduce){button,.btn,.chip,.pn a,.lk a,.tabbar a,.fab,.item,header.site .cta{transition:none}button:active,.btn:active,.chip:active,.fab:active{transform:none}}
+.lede,.hint,.empty{unicode-bidi:plaintext}
