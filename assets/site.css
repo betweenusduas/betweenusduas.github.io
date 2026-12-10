@@ -263,3 +263,10 @@ footer.site{line-height:1.7}
 footer.site a{text-underline-offset:.25em}
 @media(prefers-reduced-motion:reduce){button,.btn,.chip,.pn a,.lk a,.tabbar a,.fab,.item,header.site .cta{transition:none}button:active,.btn:active,.chip:active,.fab:active{transform:none}}
 .lede,.hint,.empty{unicode-bidi:plaintext}
+/* Latin fonts self-hosted (SIL OFL) so pages and saved images never depend on Google Fonts */
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Lora';font-style:italic;font-weight:400;font-display:swap;src:url(fonts/lora-latin-400-italic.woff2) format('woff2')}
+@font-face{font-family:'Lora';font-style:italic;font-weight:500;font-display:swap;src:url(fonts/lora-latin-500-italic.woff2) format('woff2')}
+h1.label{letter-spacing:0;text-wrap:initial}
