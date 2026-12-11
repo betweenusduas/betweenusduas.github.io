@@ -15,20 +15,24 @@ const ITEMS = Function(src + '; return ITEMS;')();
   const b = await chromium.launch(); const p = await b.newPage();
   await p.goto('file://' + page);
   let made = 0;
-  for (const x of ITEMS.filter(i => i.audio)) {
-    const out = path.join(OUTDIR, x.slug + '.mp4');
+  // One job per recitation: the default voice (video/<slug>.mp4) and every other reciter (video/<slug>--<id>.mp4).
+  const jobs = ITEMS.filter(i => i.audio).flatMap(x => [{ x, file: x.audio, name: x.reciter, out: x.slug + '.mp4' },
+    ...(x.voices || []).filter(v => v.file !== x.audio).map(v => ({ x, file: v.file, name: v.name, out: `${x.slug}--${v.id}.mp4` }))]);
+  for (const { x, file, name, out: outName } of jobs) {
+    const out = path.join(OUTDIR, outName);
     if (fs.existsSync(out) && !force) continue;
-    const png = await p.evaluate(async x => {
-      const cv = await BUCard.draw(x, 'Recitation: ' + x.reciter, x.kind === 'reminder' ? 'Reminder' : 'Dua', { theme: 'night', size: 'story' });
+    const png = await p.evaluate(async ([x, name]) => {
+      const cv = await BUCard.draw(x, 'Recitation: ' + name, x.kind === 'reminder' ? 'Reminder' : 'Dua', { theme: 'night', size: 'story' });
       return cv.toDataURL('image/png');
-    }, x);
+    }, [x, name]);
     const img = path.join(OUTDIR, '.card.png');
     fs.writeFileSync(img, Buffer.from(png.split(',')[1], 'base64'));
-    const audio = path.join(site, x.audio);
+    const audio = path.join(site, file);
     const dur = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', audio]).toString());
+    const other = outName.includes('--');
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-loop', '1', '-framerate', '30', '-i', img, '-i', audio,
-      '-af', 'apad', '-t', (dur + 1).toFixed(2), '-c:v', 'libx264', '-tune', 'stillimage', '-preset', 'veryslow', '-crf', '24', '-pix_fmt', 'yuv420p',
-      '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out]);
+      '-af', 'apad', '-t', (dur + 1).toFixed(2), '-c:v', 'libx264', '-tune', 'stillimage', '-preset', other ? 'medium' : 'veryslow', '-crf', other ? '27' : '24', '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-b:a', other ? '80k' : '128k', '-movflags', '+faststart', out]);
     made++;
   }
   fs.rmSync(path.join(OUTDIR, '.card.png'), { force: true }); fs.rmSync(page);

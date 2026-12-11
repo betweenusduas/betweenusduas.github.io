@@ -1,0 +1,1 @@
+Walid Abu Ziyad reading Hisn al-Muslim (IslamHouse.com, d1.islamhouse.com/data/ar/ih_sounds/single_01/ar_Hisn_Almuslim_AboZyad.mp3). Each clip is cut to the exact words shown on the site and was checked against the verified Arabic text (local Whisper, letter-level, no extra words). Named by the item's slug. Only the hadith duas that this reading contains are here.
