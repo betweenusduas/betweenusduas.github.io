@@ -33,6 +33,11 @@ for (const x of items) {
 // Hadith duas with a checked recording (Hamad Al-Durayhim: Hisn al-Muslim or Riyad as-Salihin) in audio/hadith/<slug>.mp3.
 for (const x of items) if (x.type === 'hadith' && fs.existsSync(path.join(AUDIO, 'hadith', x.slug + '.mp3'))) { x.audio = `assets/audio/hadith/${x.slug}.mp3`; x.reciter = 'Hamad Al-Durayhim'; }
 
+// Other reciters (content/reciters.json): audio/reciters/<id>/<slug>.mp3 for Quran items, listed as x.voices (Alafasy first, the default).
+const RECITERS = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/reciters.json'), 'utf8'));
+const voiceFile = (r, x) => r.id === 'alafasy' ? x.audio : (fs.existsSync(path.join(AUDIO, 'reciters', r.id, x.slug + '.mp3')) ? `assets/audio/reciters/${r.id}/${x.slug}.mp3` : null);
+for (const x of items) if (x.type === 'quran' && x.audio) x.voices = RECITERS.map(r => ({ id: r.id, name: r.en, file: voiceFile(r, x) })).filter(v => v.file);
+
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const strip = s => s.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08FF]/g, '');
 const lenClass = ar => { const n = strip(ar).length; return n <= 40 ? 'len-s' : n <= 75 ? 'len-m' : 'len-l'; };
@@ -79,7 +84,7 @@ function head(from, { title, desc, canonical, bodyAttr = '' }) {
 const firstDate = list => list.map(x => x.date).filter(Boolean).sort()[0] || null;
 const FROM = { 'reminders/': firstDate(items.filter(x => x.kind === 'reminder')), 'reels/': firstDate(reels.filter(r => r.approved)) };
 const gate = p => (p in FROM ? (FROM[p] ? ` data-from="${FROM[p]}"` : null) : '');
-const NAV = [['', 'Today'], ['duas/', 'All duas'], ['moments/', 'Every moment'], ['reminders/', 'Reminders'], ['reels/', 'Reels'], ['about/', 'About']].filter(([p]) => gate(p) !== null);
+const NAV = [['', 'Today'], ['duas/', 'All duas'], ['moments/', 'Every moment'], ['reciters/', 'Reciters'], ['reminders/', 'Reminders'], ['reels/', 'Reels'], ['about/', 'About']].filter(([p]) => gate(p) !== null);
 const nav = (from, current) => `<nav class="nav" aria-label="Site">${NAV.map(([p, t]) => `<a href="${rel(from, p)}"${gate(p)}${p === current ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
 const logo = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M25 7.5A13 13 0 1 0 25 32.5A10.5 10.5 0 1 1 25 7.5Z" fill="none" stroke="#e3b5a4" stroke-width="2" stroke-linejoin="round"/></svg>';
 const langSel = `<label class="langsel"><span class="sr">Language</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17"/></svg><select class="lang no-i18n" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option><option value="ur">اردو</option><option value="id">Indonesia</option></select></label>`;
@@ -89,12 +94,13 @@ const ICON = {
   'duas/': '<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/>',
   'reminders/': '<path d="M12 3.5l2.2 4.9 5.3.5-4 3.6 1.2 5.2L12 15l-4.7 2.7 1.2-5.2-4-3.6 5.3-.5z"/>',
   'reels/': '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>',
+  'reciters/': '<path d="M12 4.5a3 3 0 0 1 3 3v4a3 3 0 0 1-6 0v-4a3 3 0 0 1 3-3z"/><path d="M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20"/>',
   'moments/': '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   'about/': '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/>'
 };
 const TABS = [['', 'Today'], ['duas/', 'Duas'], ['moments/', 'Moments'], ['reminders/', 'Reminders'], ['reels/', 'Reels'], ['about/', 'About']].filter(([p]) => gate(p) !== null);
 const tabbar = (from, current) => `<nav class="tabbar" aria-label="Sections">${TABS.map(([p, t]) => `<a href="${rel(from, p)}"${gate(p)}${p === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${ICON[p]}</svg>${t}</a>`).join('')}</nav>`;
-const listen = x => `<div class="listen" id="listenbox"${x && x.audio ? '' : ' hidden'}><button id="listen" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg><span>Listen to the recitation</span></button><audio id="aud" preload="none"></audio><button id="fab" class="fab" type="button" aria-pressed="false" aria-label="Listen to the recitation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button><small id="reciter">${x && x.audio ? 'Recitation: ' + x.reciter + (x.audioNote ? ' · ' + x.audioNote : '') : ''}</small></div>`;
+const listen = x => `<div class="listen" id="listenbox"${x && x.audio ? '' : ' hidden'}><button id="listen" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg><span>Listen to the recitation</span></button><audio id="aud" preload="none"></audio><button id="fab" class="fab" type="button" aria-pressed="false" aria-label="Listen to the recitation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button><label class="voice" id="voicebox" hidden><span>Reciter</span><select id="voice" class="no-i18n" aria-label="Choose a reciter"></select></label><small id="reciter">${x && x.audio ? 'Recitation: ' + x.reciter + (x.audioNote ? ' · ' + x.audioNote : '') : ''}</small></div>`;
 const sharePanel = () => `<section class="share" aria-labelledby="share-h">
     <div class="phone" id="phone"><img id="pv" alt="Preview of the image" width="1080" height="1920"></div>
     <div class="opts">
@@ -142,9 +148,9 @@ function write(rp, html) {
 }
 
 // Remove only what this script generates, so building into the repo root keeps .git and source/.
-for (const f of ['index.html', '404.html', 'sitemap.xml', 'robots.txt', '.nojekyll', 'assets', 'dua', 'reminder', 'duas', 'reminders', 'reels', 'about', 'moments']) fs.rmSync(path.join(OUT, f), { recursive: true, force: true });
+for (const f of ['index.html', '404.html', 'sitemap.xml', 'robots.txt', '.nojekyll', 'assets', 'dua', 'reminder', 'duas', 'reminders', 'reels', 'about', 'moments', 'reciters']) fs.rmSync(path.join(OUT, f), { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
-for (const f of ['site.css', 'day.js', 'logic.js', 'card.js', 'share.js', 'audio.js', 'i18n.js', 'today.js', 'list.js', 'item.js', 'moments.js', 'stars.svg', 'og.png', 'qr.png', 'qr-card.png'].filter(f => fs.existsSync(path.join(ROOT, 'assets', f)))) fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(OUT, 'assets', f));
+for (const f of ['site.css', 'day.js', 'logic.js', 'card.js', 'share.js', 'audio.js', 'i18n.js', 'today.js', 'list.js', 'item.js', 'moments.js', 'reciters.js', 'stars.svg', 'og.png', 'qr.png', 'qr-card.png'].filter(f => fs.existsSync(path.join(ROOT, 'assets', f)))) fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(OUT, 'assets', f));
 fs.cpSync(path.join(ROOT, 'assets', 'fonts'), path.join(OUT, 'assets', 'fonts'), { recursive: true });
 // Story videos made by tools/videos.js (video/<slug>.mp4) for items with a recitation.
 fs.mkdirSync(path.join(OUT, 'assets/video'), { recursive: true });
@@ -152,7 +158,7 @@ for (const x of items) if (x.audio && fs.existsSync(path.join(ROOT, 'video', x.s
 fs.writeFileSync(path.join(OUT, 'assets/items.js'), '// Generated by tools/build.js from content/items.json\nvar ITEMS = ' + JSON.stringify(items) + ';\nvar PREVIEW = ' + PREVIEW + ';\n');
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 fs.mkdirSync(path.join(OUT, 'assets/audio/hadith'), { recursive: true });
-for (const a of new Set(items.filter(x => x.audio).map(x => x.audio))) fs.copyFileSync(path.join(AUDIO, a.slice('assets/audio/'.length)), path.join(OUT, a));
+for (const a of new Set(items.flatMap(x => x.audio ? [x.audio, ...(x.voices || []).map(v => v.file)] : []))) { fs.mkdirSync(path.dirname(path.join(OUT, a)), { recursive: true }); fs.copyFileSync(path.join(AUDIO, a.slice('assets/audio/'.length)), path.join(OUT, a)); }
 
 // Today (home)
 const first = items.slice().sort((a, b) => a.date.localeCompare(b.date))[0];
@@ -279,6 +285,51 @@ ${scripts('moments/', ['day.js', 'logic.js', 'items.js', 'library.js', 'share.js
 </html>
 `);
 
+// Reciters: a page listing the voices, and one page per reciter with every Quran dua they recite.
+const quranItems = items.filter(x => x.type === 'quran' && x.voices).sort((a, b) => { const k = x => x.src.match(/(\d+):(\d+)/).slice(1).map(Number); const [p, q] = [k(a), k(b)]; return p[0] - q[0] || p[1] - q[1]; });
+const recOf = r => quranItems.filter(x => x.voices.some(v => v.id === r.id));
+const moonSm = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M25 7.5A13 13 0 1 0 25 32.5A10.5 10.5 0 1 1 25 7.5Z" fill="none" stroke="#e3b5a4" stroke-width="2" stroke-linejoin="round"/></svg>';
+const playIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+write('reciters/', head('reciters/', { title: 'Reciters · Between Us', desc: 'Hear every Quran dua on Between Us in a choice of calm, gentle voices. Recitation is in Arabic, with the verified English translation on each page.', canonical: 'reciters/' }) +
+`${header('reciters/', 'reciters/')}
+<main class="page">
+  <h1>Reciters</h1>
+  <p class="lede">Choose a voice. Every Quran dua on this site can be heard in it. The recitation is in Arabic; each dua shows the Arabic text and its English translation (Saheeh International).</p>
+  <ul class="recs">
+    ${RECITERS.map(r => `<li><a class="rec" href="${rel('reciters/', 'reciters/' + r.id + '/')}"><span class="mo">${moonSm}</span><span class="nm"><b lang="ar" dir="rtl">${esc(r.ar)}</b><span>${esc(r.en)} · ${esc(r.country)}</span><i>${esc(r.tag)}</i></span><small>${recOf(r).length} duas</small></a></li>`).join('\n    ')}
+  </ul>
+  <p class="hint">Hadith duas with a recording are read by Hamad Al-Durayhim. Recordings: EveryAyah.</p>
+</main>
+${footer('reciters/')}
+${tabbar('reciters/', 'x')}
+${scripts('reciters/', ['share.js'])}
+<script>BUShare.tabs()</script>
+</body>
+</html>
+`);
+for (const r of RECITERS) {
+  const from = `reciters/${r.id}/`, list = recOf(r);
+  write(from, head(from, { title: `${r.en} · Reciters · Between Us`, desc: `${list.length} Quran duas recited by ${r.en}, with the Arabic text and the Saheeh International translation.`, canonical: from }) +
+`${header(from, 'reciters/')}
+<main class="page">
+  <p class="hint"><a href="${rel(from, 'reciters/')}">← All reciters</a></p>
+  <div class="who"><span class="mo">${moonSm}</span><div><h1 lang="ar" dir="rtl">${esc(r.ar)}</h1><p>${esc(r.en)} · ${esc(r.country)}</p></div></div>
+  <p class="lede">${esc(r.desc)}</p>
+  <h2 class="sec">${list.length} Quran duas</h2>
+  <ul class="rlist" id="rlist">
+    ${list.map(x => `<li class="rrow"><button type="button" class="rplay" data-src="${'../../' + x.voices.find(v => v.id === r.id).file}" aria-pressed="false" aria-label="Play ${esc(x.src)}">${playIcon}</button><div class="rt"><a href="${rel(from, itemPath(x))}">${esc(x.src)}</a><details><summary>Show the verse</summary><p class="ar q" lang="ar" dir="rtl">${esc(x.ar)}</p><p class="en">${esc(x.en)}</p><p class="hint"><strong>Quran</strong> · Translation: ${esc(x.tr)} · <a href="${esc(x.link)}">quran.com</a></p></details></div></li>`).join('\n    ')}
+  </ul>
+  <audio id="raud" preload="none"></audio>
+</main>
+${footer(from)}
+${tabbar(from, 'x')}
+${scripts(from, ['share.js', 'reciters.js'])}
+<script>BUShare.tabs()</script>
+</body>
+</html>
+`);
+}
+
 // About
 write('about/', head('about/', { title: 'About · Between Us', desc: 'About Between Us: daily duas in Arabic with credited English translations.', canonical: 'about/' }) +
 `${header('about/', 'about/')}
@@ -296,7 +347,7 @@ write('about/', head('about/', { title: 'About · Between Us', desc: 'About Betw
     <li>Quran: Arabic from the Uthmani mushaf text. English is the Saheeh International translation, quoted word for word.</li>
     <li>Hadith: only hadith graded sahih or hasan, with the grade shown. English is quoted word for word from sunnah.com, or from HadeethEnc.com where sunnah.com has no translation.</li>
     <li>Every card names its translation and links to its source, so you can check it.</li>
-    <li>Recitation: Quran duas have a Listen button that plays the full ayah recited by Mishary Alafasy. Some hadith duas have a recording by Hamad Al-Durayhim, from his readings of Hisn al-Muslim and Riyad as-Salihin published by IslamHouse.com, matched word for word to the text shown.</li>
+    <li>Recitation: Quran duas have a Listen button that plays the full ayah recited by Mishary Alafasy. Some hadith duas have a recording by Hamad Al-Durayhim, from his readings of Hisn al-Muslim and Riyad as-Salihin published by IslamHouse.com, matched word for word to the text shown. Other calm voices for the Quran duas (Nasser Al-Qatami, Yasser Ad-Dosari, Muhammad Ayyub, Muhammad Jibreel, Maher Al-Muaiqly and Mahmoud Khalil Al-Husary) are on the <a href="${rel('about/', 'reciters/')}">Reciters</a> page, from the EveryAyah collection. Each clip was checked against the verified Arabic text.</li>
   </ul>
   <h2>Share a dua</h2>
   <p>On any dua, choose a background (Night, Dawn or Sand) and a size (Story or Post), then tap <strong>Save image</strong>. You can also copy the text, share the link, or screenshot the first screen.</p>
@@ -357,7 +408,7 @@ document.getElementById('sharesite').addEventListener('click', async e => {
 `);
 
 // 404 (served from any path, so it uses absolute links)
-const abs = h => h.replace(/(href|src)="(?:\.\.\/)*(assets\/|duas\/|moments\/|reminders\/|reels\/|about\/)/g, '$1="/$2').replace(/href="(?:\.\/|index\.html)"/g, 'href="/"');
+const abs = h => h.replace(/(href|src)="(?:\.\.\/)*(assets\/|duas\/|moments\/|reciters\/|reminders\/|reels\/|about\/)/g, '$1="/$2').replace(/href="(?:\.\/|index\.html)"/g, 'href="/"');
 write('404.html', abs(head('', { title: 'Not found · Between Us', desc: 'Page not found.', canonical: '' }) +
 `${header('', 'x')}
 <main class="page nf">
@@ -373,7 +424,7 @@ ${scripts('', ['share.js'])}
 </html>
 `));
 const pub = items.filter(x => x.date <= TODAY);
-const urls = ['', 'duas/', ...['reminders/', 'reels/'].filter(p => FROM[p] && FROM[p] <= TODAY), 'moments/', 'about/', 'links/', ...pub.map(itemPath), ...libItems.map(itemPath)];
+const urls = ['', 'duas/', ...['reminders/', 'reels/'].filter(p => FROM[p] && FROM[p] <= TODAY), 'moments/', 'reciters/', ...RECITERS.map(r => `reciters/${r.id}/`), 'about/', 'links/', ...pub.map(itemPath), ...libItems.map(itemPath)];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(u => `  <url><loc>${SITE}/${u}</loc></url>`).join('\n')}

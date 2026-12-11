@@ -1,0 +1,9 @@
+[
+  { "id": "alafasy", "ar": "مشاري العفاسي", "en": "Mishary Alafasy", "country": "Kuwait", "tag": "Clear and warm", "desc": "The voice on every dua page today: clear, warm and easy to follow." },
+  { "id": "qatami", "ar": "ناصر القطامي", "en": "Nasser Al-Qatami", "country": "Saudi Arabia", "tag": "Soft and tender", "desc": "A hushed, tender voice that many listeners keep for the night and for dua." },
+  { "id": "dosari", "ar": "ياسر الدوسري", "en": "Yasser Ad-Dosari", "country": "Saudi Arabia", "tag": "Gentle and melodic", "desc": "A light, flowing voice, often described as one of the most calming of the Haramain imams." },
+  { "id": "ayyub", "ar": "محمد أيوب", "en": "Muhammad Ayyub", "country": "Madinah, 1952–2016", "tag": "Warm and humble", "desc": "Former imam of the Prophet's Mosque, loved for an unforced, heartfelt tone." },
+  { "id": "jibreel", "ar": "محمد جبريل", "en": "Muhammad Jibreel", "country": "Egypt", "tag": "Tender and emotional", "desc": "A soft, moving voice that leans into the meaning of the verse." },
+  { "id": "maher", "ar": "ماهر المعيقلي", "en": "Maher Al-Muaiqly", "country": "Saudi Arabia", "tag": "Smooth and easy", "desc": "Imam of the Sacred Mosque in Makkah, known for a smooth, unhurried recitation." },
+  { "id": "husary", "ar": "محمود خليل الحصري", "en": "Mahmoud Khalil Al-Husary", "country": "Egypt, 1917–1980", "tag": "Calm and unhurried", "desc": "The classic slow, steady recitation. Only the duas his recording recites without repeating are included." }
+]
