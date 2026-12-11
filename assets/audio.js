@@ -4,7 +4,7 @@
 (function (root) {
   const $ = id => document.getElementById(id);
   const PREF = 'bu-autoplay';
-  let base = '', armed = false;
+  let base = '', armed = false, cur = null;
   const auto = () => { try { return localStorage.getItem(PREF) !== 'off'; } catch (e) { return true; } };
   const remember = on => { try { localStorage.setItem(PREF, on ? 'on' : 'off'); } catch (e) {} };
   function label(playing) {
@@ -35,8 +35,19 @@
     a.pause(); label(false);
     if (!item || !item.audio) { box.hidden = true; a.removeAttribute('src'); disarm(); return; }
     box.hidden = false;
-    a.src = base + item.audio; a.preload = 'auto';
-    $('reciter').textContent = 'Recitation: ' + item.reciter + (item.audioNote ? ' · ' + item.audioNote : '');
+    let file = item.audio, name = item.reciter;
+    const vs = $('voice'), voices = item.voices || [];
+    if (vs) {
+      let pref = null; try { pref = localStorage.getItem('bu-voice'); } catch (e) {}
+      const pick = voices.find(v => v.id === pref);
+      if (pick) { file = pick.file; name = pick.name; }
+      vs.innerHTML = voices.map(v => '<option value="' + v.id + '">' + v.name + '</option>').join('');
+      vs.value = (pick || voices[0] || {}).id || '';
+      $('voicebox').hidden = voices.length < 2;
+    }
+    a.src = base + file; a.preload = 'auto';
+    $('reciter').textContent = 'Recitation: ' + name + (item.audioNote ? ' · ' + item.audioNote : '');
+    cur = item;
     if (autostart) start();
   }
   function init(item, b) {
@@ -46,6 +57,14 @@
     a.addEventListener('play', () => label(true));
     a.addEventListener('pause', () => label(false));
     a.addEventListener('ended', () => { a.currentTime = 0; label(false); });
+    const vs = $('voice');
+    if (vs) vs.addEventListener('change', () => {
+      const v = (cur && cur.voices || []).find(x => x.id === vs.value); if (!v) return;
+      try { localStorage.setItem('bu-voice', v.id); } catch (e) {}
+      const was = !a.paused; a.src = base + v.file;
+      $('reciter').textContent = 'Recitation: ' + v.name + (cur.audioNote ? ' · ' + cur.audioNote : '');
+      label(false); if (was || auto()) { remember(true); a.play().catch(() => {}); }
+    });
     set(item, true);
   }
   root.BUAudio = { init, set };
