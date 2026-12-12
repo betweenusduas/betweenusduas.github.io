@@ -103,9 +103,10 @@ const ICON = {
   'moments/': '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   'about/': '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/>'
 };
-const TABS = [['', 'Today'], ['duas/', 'Duas'], ['moments/', 'Moments'], ['reminders/', 'Reminders'], ['reels/', 'Reels'], ['about/', 'About']].filter(([p]) => gate(p) !== null);
+const TABS = [['', 'Today'], ['duas/', 'Duas'], ['moments/', 'Moments'], ['reciters/', 'Reciters'], ['reminders/', 'Reminders'], ['reels/', 'Reels'], ['about/', 'About']].filter(([p]) => gate(p) !== null);
 const tabbar = (from, current) => `<nav class="tabbar" aria-label="Sections">${TABS.map(([p, t]) => `<a href="${rel(from, p)}"${gate(p)}${p === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${ICON[p]}</svg>${t}</a>`).join('')}</nav>`;
 const listen = x => `<div class="listen" id="listenbox"${x && x.audio ? '' : ' hidden'}><button id="listen" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg><span>Listen to the recitation</span></button><audio id="aud" preload="none"></audio><button id="fab" class="fab" type="button" aria-pressed="false" aria-label="Listen to the recitation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button><label class="voice" id="voicebox" hidden><span>Reciter</span><select id="voice" class="no-i18n" aria-label="Choose a reciter"></select></label><small id="reciter">${x && x.audio ? 'Recitation: ' + x.reciter + (x.audioNote ? ' · ' + x.audioNote : '') : ''}</small></div>`;
+const recPromo = from => `<a class="recpromo" href="${rel(from, 'reciters/')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 4.5a3 3 0 0 1 3 3v4a3 3 0 0 1-6 0v-4a3 3 0 0 1 3-3z"/><path d="M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20"/></svg><span><b>Hear it in a gentle voice</b><small>Choose a reciter: Al-Qatami, Ad-Dosari, Ayyub and more</small></span><i aria-hidden="true">›</i></a>`;
 const sharePanel = () => `<section class="share" aria-labelledby="share-h">
     <div class="phone" id="phone"><img id="pv" alt="Preview of the image" width="1080" height="1920"></div>
     <div class="opts">
@@ -174,6 +175,7 @@ write('', head('', { title: 'Dua of the Day · Between Us', desc: 'A new dua eve
   ${cardHTML(first, 'Dua of the Day', '', true)}
   <section class="more" aria-label="More">
     ${listen(first)}
+    ${recPromo('')}
     <div class="btns">
       <button id="prev" type="button">← Previous day</button>
       <button id="next" type="button" hidden>Next day →</button>
@@ -211,6 +213,7 @@ for (const x of [...items, ...libItems]) {
   ${sharePanel()}
   <section class="more" aria-label="Source">
     ${listen(x)}
+    ${x.voices ? recPromo(from) : ''}
     <p class="hint">${x.type === 'hadith' ? `Grade: ${esc(x.grade)} · ` : ''}<a href="${esc(x.link)}">Read the source</a></p>
   </section>
   <nav class="pn" id="pn" aria-label="Previous and next"></nav>
