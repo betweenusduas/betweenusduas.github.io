@@ -25,9 +25,11 @@
   async function saveVideo(item, btn) {
     const old = btn.textContent; btn.disabled = true; btn.textContent = BUI18N.s('Preparing video…');
     try {
-      const r = await fetch((document.body.dataset.base || '') + item.video);
+      let pref = null; try { pref = localStorage.getItem('bu-voice'); } catch (e) {}
+      const v = (item.voices || []).find(v => v.id === pref && v.video), vf = v ? v.video : item.video;
+      const r = await fetch((document.body.dataset.base || '') + vf);
       if (!r.ok) throw new Error(r.status);
-      const blob = await r.blob(), name = `between-us-${item.slug}.mp4`;
+      const blob = await r.blob(), name = `between-us-${item.slug}${v ? '-' + v.id : ''}.mp4`;
       const file = new File([blob], name, { type: 'video/mp4' });
       if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
         try { await navigator.share({ files: [file], title: 'Dua from Between Us' }); } catch (e) { if (e && e.name !== 'AbortError') throw e; }
