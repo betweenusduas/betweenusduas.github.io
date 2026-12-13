@@ -2,5 +2,13 @@
   "name": "between-us-site",
   "private": true,
   "description": "Source for betweenusduas.github.io",
-  "scripts": { "build": "node tools/build.js ..", "test": "node --test" }
+  "scripts": {
+    "build": "node tools/build.js ..",
+    "test": "node --test",
+    "audit": "node tools/audit-site.js"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "playwright": "^1.63.0"
+  }
 }

@@ -8,3 +8,7 @@ Source for https://betweenusduas.github.io. The `main` branch holds only the bui
 - Build locally: `node tools/build.js /tmp/site --today=YYYY-MM-DD`, then `node tools/check-site.js /tmp/site`.
 - Tests: `node --test` (Node 18+).
 - Story videos: `node tools/build.js /tmp/site --preview && node tools/videos.js /tmp/site` (needs Playwright and ffmpeg).
+
+## Pre-publish check
+
+Every pull request runs `.github/workflows/check.yml`: tests, a build, `tools/check-site.js` (every local reference exists) and `tools/audit-site.js` (opens each page in a phone-sized browser; fails on a broken link or sound/video, a JS error, a missing h1, or a WCAG 2 A/AA violation). Run it locally with `npm ci && npx playwright install chromium && node tools/build.js /tmp/site && node tools/audit-site.js /tmp/site`.

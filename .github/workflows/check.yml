@@ -1,0 +1,30 @@
+# Pre-publish check for pull requests. Builds the site exactly as the publish workflow does, opens every page
+# on a phone-sized browser, and fails on a broken link, a missing sound or video, a JavaScript error,
+# a page without one <h1>, or any WCAG 2 A/AA accessibility violation. It publishes nothing.
+name: Check site
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Tests
+        run: TZ=Europe/London node --test
+      - name: Build
+        run: node tools/build.js "$RUNNER_TEMP/site" --today="$(TZ=Europe/London date +%F)"
+      - name: Every local link, script, font, sound and video exists
+        run: node tools/check-site.js "$RUNNER_TEMP/site"
+      - name: Open every page on a phone (links, JS errors, h1, WCAG A/AA, media)
+        run: |
+          npx playwright install --with-deps chromium
+          node tools/audit-site.js "$RUNNER_TEMP/site"
