@@ -45,7 +45,7 @@
       vs.value = (pick || voices[0] || {}).id || '';
       $('voicebox').hidden = voices.length < 2;
     }
-    a.src = base + file; a.preload = 'auto';
+    a.src = base + file; a.preload = 'none';
     $('reciter').textContent = 'Recitation: ' + name + (item.audioNote ? ' · ' + item.audioNote : '');
     cur = item;
     if (autostart) start();
